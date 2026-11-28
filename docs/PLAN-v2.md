@@ -15,7 +15,9 @@ track approval to "any user can connect". And do all of that from their editor t
 | Identity | Neutral subdomain `oauth.hrudvibandla.com`, all Composio framing removed, 301 from the old host |
 | Sign-in | Better Auth on the existing Neon DB, GitHub + Google (basic profile scopes only) |
 | AI keys | Bring your own key (BYOK): OpenAI, Anthropic, Google Gemini, OpenRouter, Groq |
-| Anonymous | Read every guide (keeps SEO). Every AI feature needs sign-in + own key. Our AI spend = $0 |
+| Anonymous | Read every guide in full (keeps SEO, no cloaking). AI buttons stay visible but open sign-up |
+| Credits | Google sign-up grants 5 credits. Then: own key = free, or buy credit packs (Stripe) to use our AI |
+| Design | "Playful precision", kept simple: smart components in details and key sections; refs Raycast, Linear, Vercel/Geist, Stripe docs; light + dark following system; must not look like a generic AI-built site |
 | Outreach | Drafts first (open pre-filled in Gmail/Outlook, no permissions). Gmail one-click send after Google verifies `gmail.send` |
 | Agensi pricing | Decide later |
 
@@ -79,6 +81,14 @@ provider pages it reads.
   validated with a cheap call on save, never returned to the browser (show provider + last 4),
   decrypted only server-side per request, never logged. Delete = hard delete.
 - Personal API tokens for MCP/plugin (hashed, scoped, revocable). Public read-only MCP stays.
+- **Credits**: append-only `credit_ledger` (grant, hold, settle, refund, purchase); balance =
+  sum. Reuse the existing reserve → settle pattern from `src/lib/db.ts`; failed actions refund.
+  One signup grant per Google account. Pricing by outcome, each with a cost ceiling:
+  guide Q&A free (10/day, small model) · draft a document 1 · config check 1 · review pack 3 ·
+  research a new app 3 · agent tasks quoted upfront and approved. Own AI key → 0 credits
+  (live research still needs the user's Firecrawl key or 1 credit for ours).
+- **Payments**: Stripe Checkout credit packs (e.g. $5 → 60 credits), webhook writes `purchase`
+  rows. Subscription later if usage supports it. Needs: Stripe account (you).
 - Remove the global $1.80 budget path. Keep per-user rate limits for abuse, not cost.
 
 ### P3 · Engine v2 (2–3 PRs)

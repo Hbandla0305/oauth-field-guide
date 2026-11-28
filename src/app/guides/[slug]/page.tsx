@@ -7,6 +7,7 @@ import { guideToMarkdown } from "@/lib/markdown";
 import { GuideView } from "@/components/guide/guide-view";
 import { PageTour } from "@/components/page-tour";
 import { TOURS } from "@/lib/tours";
+import { SITE_URL } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -35,8 +36,7 @@ export default async function GuidePage({ params }: Props) {
   const guide = await loadGuide((await params).slug);
   if (!guide) notFound();
 
-  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  const url = `${host ? `https://${host}` : ""}/guides/${guide.app.slug}`;
+  const url = `${SITE_URL}/guides/${guide.app.slug}`;
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">

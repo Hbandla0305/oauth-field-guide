@@ -1,6 +1,6 @@
 # Architecture
 
-How OAuth Guide works: the systems involved, every endpoint, how data flows between them, and the guardrails around cost, evidence and security.
+How OAuth Pilot works: the systems involved, every endpoint, how data flows between them, and the guardrails around cost, evidence and security.
 
 **Contents:** [System overview](#system-overview) · [Endpoints](#endpoints) · [Live research agent](#live-research-agent) · [Chat and the AI assistant](#chat-and-the-ai-assistant) · [MCP server](#mcp-server) · [Slack app](#slack-app) · [Data model](#data-model) · [Evidence model](#evidence-model) · [Guardrails](#cost-and-abuse-guardrails) · [Security](#security) · [How the library was built](#how-the-library-was-built) · [Code map](#code-map) · [Design decisions](#design-decisions)
 
@@ -171,7 +171,7 @@ sequenceDiagram
   Cmd-->>Slack: "Researching…" (ephemeral)
   Cmd->>Core: after(): run the agent
   Core-->>Slack: card via response_url (hooks.slack.com only)
-  Slack->>Ev: app_mention "@OAuth Guide what blocks…?"
+  Slack->>Ev: app_mention "@OAuth Pilot what blocks…?"
   Ev-->>Slack: 200 immediately
   Ev->>Core: after(): match app, answerFromGuide()
   Core-->>Slack: threaded answer (escaped) + guide link

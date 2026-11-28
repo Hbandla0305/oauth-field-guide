@@ -57,7 +57,7 @@ function Demo({ id }: { id: TabId }) {
           <Typewriter text="How long until users can connect Gmail?" speed={35} startDelay={300} />
         </div>
         <div className={`flex w-fit items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-muted ${reveal}`}>
-          <span aria-hidden>⚙</span> OAuth Guide · get_guide
+          <span aria-hidden>⚙</span> OAuth Pilot · get_guide
         </div>
         <div className={`rounded-lg border border-line bg-surface px-3 py-2.5 [animation-delay:2.4s] ${reveal}`}>
           About <span className="font-medium">6–10 weeks</span>. Reading email needs restricted scopes: Google verification plus a security assessment.{" "}
@@ -95,7 +95,7 @@ export function HowItWorks() {
       <h2 id="how-it-works" className="font-display text-2xl font-semibold tracking-tight">
         Use it where you work
       </h2>
-      <div role="tablist" aria-label="Ways to use OAuth Guide" className="mt-4 inline-flex rounded-lg border border-line bg-surface p-1">
+      <div role="tablist" aria-label="Ways to use OAuth Pilot" className="mt-4 inline-flex rounded-lg border border-line bg-surface p-1">
         {TABS.map((t) => (
           <button
             key={t.id}

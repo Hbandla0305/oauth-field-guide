@@ -10,7 +10,7 @@ const publicSans = Public_Sans({ variable: "--font-public-sans", subsets: ["lati
 const REPO = "https://github.com/Hbandla0305/oauth-field-guide";
 
 export const metadata: Metadata = {
-  title: { default: "OAuth Guide", template: "%s · OAuth Guide" },
+  title: { default: "OAuth Pilot", template: "%s · OAuth Pilot" },
   description: "How long until your users can connect? Setup steps, review waits and blockers for getting your own OAuth app approved, with the evidence behind every claim.",
 };
 
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <header className="border-b border-line bg-surface">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
             <Link href="/" className="font-display text-lg font-semibold tracking-tight">
-              OAuth Guide
+              OAuth Pilot
             </Link>
             <nav aria-label="Main" className="flex gap-5 text-sm text-muted">
               <Link href="/use" className="hover:text-ink">
@@ -36,7 +36,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <footer className="border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted sm:px-6">
-            <p>Built by Hrudvi for Composio&rsquo;s APM, Toolkits take-home.</p>
+            <p>
+              Built by <a href="https://hrudvibandla.com" className="hover:text-ink">Hrudvi Bandla</a>. Guides are free and open source.
+            </p>
             <nav aria-label="Project links" className="flex flex-wrap gap-x-5 gap-y-1">
               <a href={REPO} className="hover:text-ink">
                 GitHub repo

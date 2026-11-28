@@ -240,7 +240,7 @@ export function GenerateRun() {
   );
 }
 
-// Rotates through Composio facts and OAuth tips while the agent works.
+// Rotates through OAuth tips from the library while the agent works.
 function TipCarousel() {
   const [i, setI] = useState(() => Math.floor(Math.random() * TIPS.length));
   useEffect(() => {
@@ -250,14 +250,14 @@ function TipCarousel() {
   const tip = TIPS[i];
   return (
     <aside aria-live="polite" className="mt-10 rounded-xl border border-line bg-surface p-5">
-      <p className="text-sm font-medium text-muted">{tip.kind === "composio" ? "Did you know? About Composio" : "OAuth tip"}</p>
+      <p className="text-sm font-medium text-muted">OAuth tip</p>
       <p key={i} className="mt-2 animate-[fadein_400ms_ease-out] leading-relaxed">
         {tip.text}
       </p>
       <div className="mt-3 flex items-center justify-between text-sm">
         {tip.href ? (
           <a href={tip.href} target="_blank" rel="noreferrer" className="text-cobalt underline underline-offset-2">
-            Source: composio.dev
+            Source
           </a>
         ) : (
           <span className="text-muted">From the guides in this library</span>

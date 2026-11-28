@@ -1,16 +1,16 @@
-<h1 align="center">OAuth Guide</h1>
+<h1 align="center">OAuth Pilot</h1>
 
 <p align="center"><strong>How long until your users can connect?</strong><br/>
 Setup and approval guides for getting your own OAuth app live with 110+ providers, with the evidence behind every claim, and an agent that researches any other app in about two minutes.</p>
 
-<p align="center"><sub>OAuth Guide (repo and URL: <code>oauth-field-guide</code>)</sub></p>
+<p align="center"><sub>Formerly OAuth Pilot / OAuth Field Guide (repo: <code>oauth-field-guide</code>)</sub></p>
 
 <p align="center">
-  <a href="https://oauth-guide-composio.hrudvibandla.com"><strong>Live app</strong></a> ·
+  <a href="https://oauthpilot.hrudvibandla.com"><strong>Live app</strong></a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
   <a href="docs/VERIFICATION.md">Verification log</a> ·
   <a href="docs/SECURITY_REVIEW.md">Security review</a> ·
-  <a href="https://oauth-guide-composio.hrudvibandla.com/use">Use in AI assistants &amp; Slack</a>
+  <a href="https://oauthpilot.hrudvibandla.com/use">Use in AI assistants &amp; Slack</a>
 </p>
 
 <p align="center"><img src="docs/screenshots/live-research.gif" alt="The live agent researching Harvest: identify, probe, read the docs, try the first setup steps, dig into what's unclear, audit" width="720"/></p>
@@ -20,13 +20,11 @@ Setup and approval guides for getting your own OAuth app live with 110+ provider
 ## Contents
 
 - [The problem](#the-problem)
-- [What OAuth Guide does](#what-oauth-guide-does)
+- [What OAuth Pilot does](#what-oauth-guide-does)
 - [Feature tour](#feature-tour)
 - [How the agent works](#how-the-agent-works)
 - [What the research found](#what-the-research-found)
-- [How it maps to the brief](#how-it-maps-to-the-brief)
 - [How guides are made, and how we know they're right](#how-guides-are-made-and-how-we-know-theyre-right)
-- [Why this matters for Composio](#why-this-matters-for-composio)
 - [Key decisions](#key-decisions)
 - [Run it locally](#run-it-locally)
 - [Limitations and next steps](#limitations-and-next-steps)
@@ -46,7 +44,7 @@ Registering the app is usually quick. **Getting it approved so anyone can connec
 
 The developer's real questions: *How hard is this? How long, including the waiting? What will block me? What can an AI do for me, and what do I have to do myself?*
 
-## What OAuth Guide does
+## What OAuth Pilot does
 
 1. **Answers the planning question first.** Every guide opens with two clocks, *working in dev* and *any user can connect*, plus what you're waiting on and what it costs.
 2. **Shows its evidence.** Every claim is labelled **Tested**, **Sourced**, **Inferred** or **Unverified**, with numbered sources. "Tested" can only come from checks our own code ran.
@@ -106,10 +104,10 @@ The agent's reasoning doesn't disappear when the run ends. Every guide keeps a t
 <img src="docs/screenshots/use-anywhere.png" alt="Use it anywhere page: setup for the website, Claude, Claude Code, Cursor, VS Code and Slack, with prompts" width="100%"/>
 
 ```bash
-claude mcp add --transport http oauth-guide https://oauth-guide-composio.hrudvibandla.com/api/mcp
+claude mcp add --transport http oauth-pilot https://oauthpilot.hrudvibandla.com/api/mcp
 ```
 
-Then ask: *"Using OAuth Guide, compare Gmail, Slack and HubSpot: which will take longest before any user can connect?"* In Slack (once installed in your workspace, see [/use](https://oauth-guide-composio.hrudvibandla.com/use#slack)): `/oauth-guide gmail`, or `@OAuth Guide what blocks a Slack app from reading messages?`
+Then ask: *"Using OAuth Pilot, compare Gmail, Slack and HubSpot: which will take longest before any user can connect?"* In Slack (once installed in your workspace, see [/use](https://oauthpilot.hrudvibandla.com/use#slack)): `/oauth-guide gmail`, or `@OAuth Pilot what blocks a Slack app from reading messages?`
 
 ### First visit, phone, and the details
 
@@ -137,7 +135,7 @@ A bounded pipeline with **one real decision point**. Our code picks every URL it
 
 Every stage is recorded and saved with the guide ("How this guide was made"). Full diagrams: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-**Limits:** live research 10/hour and 25/day per network, 40/day overall; chat 20/hour and 100/day per network; at most $0.20/day of spend per network (IPv6 counted per /64); $1.00/day and $1.80 lifetime spend caps, with $0.10 of each day kept for chat. **MCP tools:** `search_guides`, `get_guide` (any section), `generate_guide` (starts live research in the background; same limits). **Slack:** built and tested with Slack-signed requests; not yet installed in a public workspace (setup on [/use](https://oauth-guide-composio.hrudvibandla.com/use#slack)).
+**Limits:** live research 10/hour and 25/day per network, 40/day overall; chat 20/hour and 100/day per network; at most $0.20/day of spend per network (IPv6 counted per /64); $1.00/day and $1.80 lifetime spend caps, with $0.10 of each day kept for chat. **MCP tools:** `search_guides`, `get_guide` (any section), `generate_guide` (starts live research in the background; same limits). **Slack:** built and tested with Slack-signed requests; not yet installed in a public workspace (setup on [/use](https://oauthpilot.hrudvibandla.com/use#slack)).
 
 ## What the research found
 
@@ -151,21 +149,6 @@ The research agents turned up things a typical setup checklist misses:
 - **Dropbox:** **new linking freezes** two weeks after 50 users unless the app has production approval.
 - **A new fast path:** Evernote, Basecamp, GitLab, DigitalOcean and Close now run **MCP servers with dynamic client registration**, which skip app registration entirely for MCP-capable agents.
 - **No OAuth at all:** agents declined to write guides for **Freshdesk** and **Jotform**, whose APIs only offer keys to third parties.
-
-## How it maps to the brief
-
-| The brief asks for | Where it is |
-|---|---|
-| How easy or hard it is | Difficulty rating on every guide (trivial · moderate · hard · gated) with the scale explained |
-| Time and effort, including approval waits | Two clocks per guide, *assumes* and *waiting on*, a time per permission tier, and cost |
-| Requirements and nuances | *What you need first*, *Permissions*, *Good to know* (grouped by topic), *Troubleshoot* with error search |
-| What an agent can do vs. where you take over | *Who does what*, owner tags on every step, *Do it with AI*, review pack, pre-filled app creation |
-| Agents investigate and attempt setup | Live agent: probe, read, **try the first setup steps logged out**, decide whether to dig deeper, audit |
-| A library of guides | 110 agent-researched guides across trivial to gated |
-| Submit any app, get a shareable guide live | Search box → live research → permalink; also via MCP and Slack |
-| Clear about tested vs sourced vs uncertain | Evidence label on every claim, research trail, "Still uncertain" list |
-| Check a sample against real sources | Independent fact-check, timeline audit, hands-on checks ([VERIFICATION.md](docs/VERIFICATION.md)) |
-| Useful without explanation, shareable | Copy link, Copy as Markdown, Download .md, first-visit tours |
 
 ## How guides are made, and how we know they're right
 
@@ -181,24 +164,6 @@ The research agents turned up things a typical setup checklist misses:
 Full details: [VERIFICATION.md](docs/VERIFICATION.md), [verification-desk.md](docs/verification-desk.md), [timing-audit.md](docs/timing-audit.md).
 
 **Cost, measured from the spend ledger:** **$0.014–0.025 per live guide** and **$0.0003–0.0016 per chat answer**, under a hard **$1.80** lifetime cap and a **$1.00** daily cap. Total spent building, testing and demoing so far: **$0.14**.
-
-## Why this matters for Composio
-
-This is a prototype of the **research stage of a toolkit onboarding playbook**:
-
-- **Triage by difficulty:** trivial and moderate apps go to an automated fast lane; hard and gated apps get a human owner on day one.
-- **Start the long poles first:** partner programs (Gong, LinkedIn, Rippling) and security reviews (Google CASA) are where the calendar time goes. The guides flag them before anyone builds.
-- **Approval waits as a pipeline metric:** "any user can connect" becomes an expected-date field per toolkit; days-in-review and overruns are trackable.
-- **Agent first, human where it counts:** agents identify, probe, read, try, audit and draft; people own provider accounts, legal pages, submissions and final QA. *Who does what* is exactly that split.
-- **Supply and health:** toolkits live, share with a human-verified guide, median time to production by tier, broken-link and stale-claim rate from scheduled re-runs.
-
-### Week 1 at Composio
-
-1. Run the agent across the current toolkit list to rate each toolkit's difficulty and two clocks, and compare with known pain points from the toolkit engineers.
-2. Pull the Hard and Gated toolkits on the roadmap forward: start their partner-program and security-review applications first, because approval, not engineering, sets the date.
-3. Propose 4 supply and health metrics (toolkits live, % with a human-verified guide, days in review, stale-claim rate from scheduled re-runs) and where they're tracked.
-4. Hand-verify a sample of guides with the toolkit engineers and publish the correction rate, so everyone knows how far to trust agent output.
-5. Write the first SOP: the agent researches and drafts, a person checks the gated steps and owns submissions, QA signs off before launch.
 
 ## Key decisions
 
@@ -256,8 +221,8 @@ npm run dev                     # http://localhost:3000
 - **Provider rules change.** Next: a scheduled re-check that re-runs the agent on each guide, diffs the result and flags what changed.
 - **Shared rate limits on MCP and Slack.** Limits are per network or workspace, so many Claude users share Anthropic's network; per-user keys would fix this at scale.
 - **The Slack app is built and tested with signed requests,** but needs a workspace install to be live.
-- **Popular-first ordering is a stated heuristic** (apps featured on composio.dev, then common agent integrations), not usage data.
+- **Popular-first ordering is a stated heuristic** (the guides developers search for most, then common agent integrations), not usage data.
 
 ---
 
-<p align="center">Built by Hrudvi for Composio's APM, Toolkits take-home. Next.js 15 · Vercel · Neon · OpenAI · Firecrawl.</p>
+<p align="center">Built by <a href="https://hrudvibandla.com">Hrudvi Bandla</a>. Next.js 15 · Vercel · Neon · OpenAI · Firecrawl.</p>

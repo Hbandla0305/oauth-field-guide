@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { LEGACY_HOSTS, SITE_URL } from "./src/lib/site";
 
 // Defence in depth. Next's bootstrap needs inline scripts; dev mode also needs eval for HMR.
 const csp = [
@@ -19,6 +20,16 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Keep the in-browser page cache short so a guide saved moments ago shows up in the home list.
   experimental: { staleTimes: { dynamic: 0, static: 30 } },
+  // Old public hosts → the current one, path kept. Permanent, so search engines move rankings over.
+  // API routes are left alone: Slack and some MCP clients don't follow redirects.
+  async redirects() {
+    return LEGACY_HOSTS.map((value) => ({
+      source: "/:path((?!api(?:/|$)).*)",
+      has: [{ type: "host" as const, value }],
+      destination: `${SITE_URL}/:path`,
+      permanent: true,
+    }));
+  },
   async headers() {
     return [
       {

@@ -1,8 +1,9 @@
 import type { Guide } from "@/lib/guide-schema";
 import { guideSection, type Section } from "@/lib/guide-text";
 import { guideCard, slackText, esc } from "@/lib/slack";
+import { SITE_URL } from "@/lib/site";
 
-export const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://oauth-guide-composio.hrudvibandla.com";
+export const SITE = SITE_URL;
 
 export const guideUrl = (slug: string) => `${SITE}/guides/${slug}`;
 
@@ -38,10 +39,10 @@ export function guideMessage(g: Guide, section: Section | null) {
 }
 
 export const HELP = [
-  "*OAuth Guide* tells you what it takes to get your own OAuth app approved with a provider.",
+  "*OAuth Pilot* tells you what it takes to get your own OAuth app approved with a provider.",
   "• `/oauth-guide gmail`: difficulty, how long until it works in dev and until any user can connect, what you're waiting on, cost",
   "• `/oauth-guide gmail permissions`: one section (`steps`, `permissions`, `troubleshoot`, `good-to-know`, `resources`)",
   "• `/oauth-guide research loom`: research an app that isn't in the library (about 2 minutes)",
-  "• `@OAuth Guide what blocks a Slack app from reading messages?`: an answer from the matching guide, with sources",
+  "• `@OAuth Pilot what blocks a Slack app from reading messages?`: an answer from the matching guide, with sources",
   `Browse every guide: ${SITE}`,
 ].join("\n");

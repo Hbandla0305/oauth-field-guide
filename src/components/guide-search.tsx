@@ -9,6 +9,8 @@ import { DIFFICULTY, DifficultyBadge } from "./difficulty";
 import { InfoTip } from "./info-tip";
 import { POPULAR_NOTE } from "@/lib/popular";
 import { markStart } from "@/lib/start-intent";
+import { closeness, haystack, normalise } from "@/lib/search";
+import { formatRange } from "@/lib/format";
 
 const FILTERS: (Difficulty | "all")[] = ["all", "trivial", "moderate", "hard", "gated"];
 const PAGE = 25;
@@ -35,36 +37,6 @@ function compare(a: GuideSummary, b: GuideSummary, { key, dir }: Sort): number {
           ? a.prodHours.max - b.prodHours.max
           : RANK[a.difficulty] - RANK[b.difficulty] || a.prodHours.max - b.prodHours.max;
   return sign * by || a.name.localeCompare(b.name);
-}
-
-const normalise = (s: string) => s.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[^a-z0-9]+/g, " ").trim();
-
-const haystack = (g: GuideSummary) => normalise(`${g.name} ${g.slug} ${g.category} ${g.aliases.join(" ")}`);
-
-// Edit distance with adjacent swaps counted as one edit ("slak", "hubspt", "gihtub").
-function distance(a: string, b: string): number {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
-    }
-  }
-  return d[a.length][b.length];
-}
-
-// How far a typed word is from the closest word in a guide (also against same-length prefixes,
-// so a half-typed typo still matches). Infinity when it's too far to be a typo.
-function closeness(word: string, g: GuideSummary): number {
-  if (word.length < 3) return Infinity;
-  const allowed = word.length <= 5 ? 1 : 2;
-  let best = Infinity;
-  for (const w of haystack(g).split(" ")) {
-    best = Math.min(best, distance(word, w), w.length > word.length ? distance(word, w.slice(0, word.length)) + 0.5 : Infinity);
-  }
-  return best <= allowed ? best : Infinity;
 }
 
 export function GuideSearch({ guides }: { guides: GuideSummary[] }) {
@@ -289,11 +261,11 @@ function ResultsTable({ guides, sort, onSort }: { guides: GuideSummary[]; sort: 
                 </td>
                 <td className="inline-block px-5 pt-2 pb-4 text-sm md:table-cell md:py-3.5 md:text-base">
                   <span className="text-muted md:hidden">Dev </span>
-                  {g.dev}
+                  <span className="measured text-cool">{formatRange(g.dev)}</span>
                 </td>
                 <td className="inline-block pt-2 pb-4 text-sm md:table-cell md:px-5 md:py-3.5 md:text-base">
                   <span className="text-muted md:hidden">Any user </span>
-                  <span className="font-medium">{g.prod}</span>
+                  <span className="measured">{formatRange(g.prod)}</span>
                 </td>
               </tr>
             );

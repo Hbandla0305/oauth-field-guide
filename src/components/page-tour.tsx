@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// First-visit guide for a page: a frosted-glass card over a blurred page. Shown once per page
-// type (remembered in this browser), replayable from "Show tips" in the footer.
+// A short guided tour of a page, opened from "Show tips" in the footer.
 export type TourStep = { icon: string; title: string; body: string };
 
 const SHOW_EVENT = "oauth-guide:show-tips";
@@ -15,11 +14,7 @@ export function PageTour({ id, steps }: { id: string; steps: TourStep[] }) {
   const key = `oauth-guide:tour:${id}`;
 
   useEffect(() => {
-    try {
-      if (!localStorage.getItem(key)) setOpen(true);
-    } catch {
-      // storage blocked: don't nag on every visit
-    }
+    // Opt-in only: tips open from "Show tips", never on top of the page someone came to read.
     const show = () => {
       setI(0);
       setOpen(true);

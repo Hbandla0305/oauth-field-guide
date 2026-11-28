@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
-import OpenAI from "openai";
+import { client, groqSafe, routes } from "@/lib/ai";
 import { z } from "zod";
-import { LIMITS, MODELS, costOf, generationEnabled } from "@/lib/agent/config";
+import { LIMITS, costOf, generationEnabled } from "@/lib/agent/config";
 import { CHAT_INSTRUCTIONS, DRAFT_INSTRUCTIONS, PACK_INSTRUCTIONS } from "@/lib/agent/prompts";
 import { findGuide } from "@/lib/guides";
 import { hashIp, reserveChat, settleRun } from "@/lib/db";
@@ -74,22 +74,51 @@ export async function POST(req: NextRequest) {
     async start(controller) {
       let usd = 0;
       try {
-        const res = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 1 }).responses.stream(
-          {
-            model: MODELS.research,
-            instructions: `${task === "pack" ? PACK_INSTRUCTIONS : task === "draft" ? DRAFT_INSTRUCTIONS : CHAT_INSTRUCTIONS}\n\n${profileText(profile)}\n\n${guideContext(guide)}`,
-            input: messages.map((m) => ({ role: m.role, content: m.content })),
-            reasoning: { effort: "minimal" },
-            max_output_tokens: task === "pack" ? LIMITS.chat.maxOutputTokensPack : task === "draft" ? LIMITS.chat.maxOutputTokensDraft : LIMITS.chat.maxOutputTokens,
-            store: false,
-          },
-          { signal: AbortSignal.timeout(task ? 100_000 : 45_000) },
-        );
-        for await (const event of res) {
-          if (event.type === "response.output_text.delta") controller.enqueue(encoder.encode(event.delta.replace(/\s*—\s*/g, ", ")));
+        // Questions are quick answers (Groq first). Drafts and review packs are where quality
+        // matters (OpenAI first). Either falls back to the other provider if the first fails
+        // before any text was sent.
+        const tier = task ? "quality" : "answer";
+        const instructions = `${task === "pack" ? PACK_INSTRUCTIONS : task === "draft" ? DRAFT_INSTRUCTIONS : CHAT_INSTRUCTIONS}\n\n${profileText(profile)}\n\n${guideContext(guide)}`;
+        const input = messages.map((m) => ({ role: m.role, content: m.content }));
+        const maxOutput = task === "pack" ? LIMITS.chat.maxOutputTokensPack : task === "draft" ? LIMITS.chat.maxOutputTokensDraft : LIMITS.chat.maxOutputTokens;
+        const signal = AbortSignal.timeout(task ? 100_000 : 45_000);
+        const clean = (t: string) => t.replace(/\s*—\s*/g, ", ");
+        const available = routes(tier);
+        if (!available.length) throw new Error("No AI provider is configured.");
+        let sent = false;
+        for (const [i, r] of available.entries()) {
+          try {
+            if (r.provider === "openai") {
+              // OpenAI streams token by token.
+              const res = client("openai").responses.stream(
+                { model: r.model, instructions, input, reasoning: { effort: "minimal" }, max_output_tokens: maxOutput, store: false },
+                { signal },
+              );
+              for await (const event of res) {
+                if (event.type === "response.output_text.delta") {
+                  sent = true;
+                  controller.enqueue(encoder.encode(clean(event.delta)));
+                }
+              }
+              usd = costOf(r.model, (await res.finalResponse()).usage);
+            } else {
+              // Groq answers fast enough to send whole; its Responses streaming is undocumented.
+              const res = await client("groq").responses.create(
+                { model: r.model, instructions, input, reasoning: { effort: "minimal" }, max_output_tokens: maxOutput, store: false, ...groqSafe(r, "minimal") },
+                { signal },
+              );
+              if (!res.output_text?.trim()) throw new Error(`${r.model} returned an empty answer`);
+              sent = true;
+              controller.enqueue(encoder.encode(clean(res.output_text)));
+              usd = costOf(r.model, res.usage);
+            }
+            break;
+          } catch (err) {
+            // Once text has reached the reader, switching providers would garble the answer.
+            if (sent || signal.aborted || i === available.length - 1) throw err;
+            console.warn(`[ai] chat: ${r.provider}/${r.model} failed (${err instanceof Error ? err.message : err}), trying the next provider`);
+          }
         }
-        const final = await res.finalResponse();
-        usd = costOf(MODELS.research, final.usage);
         await settleRun(reservation.runId, usd, "answered", slug);
       } catch (err) {
         console.error("chat failed", err instanceof Error ? err.message : err);

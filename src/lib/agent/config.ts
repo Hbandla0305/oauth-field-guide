@@ -1,14 +1,20 @@
 // Every number that bounds cost lives here, so the guardrails can be reviewed in one place.
-// Prices: https://developers.openai.com/api/docs/pricing (checked 2026-10-19), USD per 1M tokens.
+// Prices, USD per 1M tokens: OpenAI https://developers.openai.com/api/docs/pricing (checked 2026-10-19);
+// Groq https://console.groq.com/docs/models (checked 2026-11-29).
 
 export const MODELS = {
-  research: "gpt-5-mini", // writing the guide, and answering questions about one
-  fast: "gpt-5-nano", // input screening and the evidence audit
+  research: "gpt-5-mini", // writing the guide, drafts and review packs (quality matters)
+  fast: "gpt-5-nano", // OpenAI fallback for the cheap steps
+  groqSmall: "openai/gpt-oss-20b", // input screening, gap check, evidence audit
+  groqLarge: "openai/gpt-oss-120b", // quick answers about a guide; fallback for research
 } as const;
 
 const PRICES: Record<string, { input: number; cachedInput: number; output: number }> = {
   "gpt-5-mini": { input: 0.25, cachedInput: 0.025, output: 2.0 },
   "gpt-5-nano": { input: 0.05, cachedInput: 0.005, output: 0.4 },
+  // Groq lists no cached-input discount; charge cached tokens at the full rate.
+  "openai/gpt-oss-20b": { input: 0.075, cachedInput: 0.075, output: 0.3 },
+  "openai/gpt-oss-120b": { input: 0.15, cachedInput: 0.15, output: 0.6 },
 };
 
 export const WEB_SEARCH_USD_PER_CALL = 0.01;
@@ -74,5 +80,5 @@ export function costOf(model: string, usage: Usage | undefined | null, searches 
 }
 
 export function generationEnabled(): boolean {
-  return process.env.GENERATION_ENABLED !== "false" && Boolean(process.env.OPENAI_API_KEY) && Boolean(process.env.APP_DATABASE_URL || process.env.DATABASE_URL);
+  return process.env.GENERATION_ENABLED !== "false" && Boolean(process.env.OPENAI_API_KEY || process.env.GROQ_API_KEY) && Boolean(process.env.APP_DATABASE_URL || process.env.DATABASE_URL);
 }

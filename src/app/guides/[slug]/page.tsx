@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LIBRARY, resolveSlug } from "@/lib/guides";
 import { getGeneratedGuide } from "@/lib/db";
@@ -39,12 +38,7 @@ export default async function GuidePage({ params }: Props) {
   const url = `${SITE_URL}/guides/${guide.app.slug}`;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-      <div className="py-5">
-        <Link href="/" className="text-sm text-muted hover:text-ink">
-          ← All guides
-        </Link>
-      </div>
+    <main className="mx-auto max-w-[1360px] px-5 pt-8 pb-32 sm:px-8">
       <GuideView guide={guide} markdown={guideToMarkdown(guide, url)} />
       <PageTour id="guide" steps={TOURS.guide} />
     </main>

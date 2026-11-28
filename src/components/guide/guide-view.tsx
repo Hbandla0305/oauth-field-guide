@@ -1,206 +1,196 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import type { Guide } from "@/lib/guide-schema";
 import { DIFFICULTY, DifficultyBadge } from "../difficulty";
 import { EvidenceLegend, EvidenceTag, EVIDENCE, type SourceIndex } from "../evidence";
 import { InfoTip } from "../info-tip";
-import { TimelineBand, TimelineTicks } from "../timeline";
 import { ShareBar } from "../share-bar";
 import { ChatPanel, type AssistantTask } from "./chat-panel";
 import { ResearchTrail } from "./research-trail";
+import { OnThisPage } from "./on-this-page";
 import { ErrorBoundary } from "../error-boundary";
+import { WaitRail } from "../ui/wait-rail";
 import { safeHref } from "@/lib/request-guard";
 import { costLabel } from "@/lib/cost";
+import { formatRange } from "@/lib/format";
 import { CopyPrompt, buildPrompt } from "./copy-prompt";
 
-const TABS = [
-  { id: "intro", label: "Intro" },
-  { id: "steps", label: "Steps involved" },
+// Every section is in the page (and in what search engines read); the side list jumps between
+// them. Old tab links (/guides/slack#troubleshoot) land on the same ids.
+const SECTIONS = [
+  { id: "intro", label: "Before you start" },
+  { id: "steps", label: "Steps" },
   { id: "permissions", label: "Permissions" },
   { id: "know", label: "Good to know" },
   { id: "troubleshoot", label: "Troubleshoot" },
-  { id: "resources", label: "Resources" },
+  { id: "resources", label: "Sources and method" },
 ] as const;
-type TabId = (typeof TABS)[number]["id"];
 
 const BANNER = {
-  "human-verified": { cls: "bg-trivial-bg text-trivial", text: "Checked by a person" },
-  "agent-researched": { cls: "bg-faint text-ink", text: "Agent-researched, not yet reviewed by a person" },
-  "agent-generated": { cls: "bg-moderate-bg text-moderate", text: "Written live by an agent, not reviewed by a person" },
+  "human-verified": { cls: "bg-ok-soft text-ok", text: "Checked by a person" },
+  "agent-researched": { cls: "border border-line text-ink-2", text: "Agent-researched, not yet reviewed by a person" },
+  "agent-generated": { cls: "bg-accent-soft text-person", text: "Written live by an agent, not reviewed by a person" },
 } as const;
 
-// "AI can help" means an AI coding assistant can do the step for you; not the agent you're building.
+// "AI can help" means an AI assistant can do the step for you. Amber is you, cool is the machine.
 export const OWNER = {
   agent: {
     label: "AI can help",
-    cls: "bg-trivial-bg text-trivial",
-    hint: "An AI assistant (ChatGPT, Claude, Copilot) can do this for you: drafting a privacy policy or scope justification, generating config, or checking endpoints. Use Copy prompt to get a ready-made prompt.",
+    cls: "bg-cool-soft text-cool",
+    hint: "An AI assistant can do this for you: drafting a privacy policy or scope justification, generating config, or checking endpoints. Use Copy prompt to get a ready-made prompt.",
   },
-  human: { label: "You (Developer)", cls: "bg-ink text-surface", hint: "Needs you: signing in, clicking through a console, a decision, verification or payment." },
-  wait: { label: "Provider review", cls: "border border-dashed border-muted text-muted", hint: "Nothing to do but wait for the provider." },
+  human: { label: "You", cls: "bg-accent-soft text-person", hint: "Needs you: signing in, clicking through a console, a decision, verification or payment." },
+  wait: { label: "Provider review", cls: "border border-line text-muted", hint: "Nothing to do but wait for the provider." },
 } as const;
 
 export function GuideView({ guide, markdown }: { guide: Guide; markdown: string }) {
-  const [tab, setTab] = useState<TabId>("intro");
   const [chatOpen, setChatOpen] = useState(false);
   const [chatTask, setChatTask] = useState<AssistantTask | null>(null);
-  const tabsRef = useRef<HTMLDivElement>(null);
   const doWithAI = (task: AssistantTask) => {
     setChatTask(task);
     setChatOpen(true);
   };
   const sources: SourceIndex = useMemo(() => new Map(guide.sources.map((s, i) => [s.id, { n: i + 1, title: s.title, url: s.url }])), [guide]);
   const v = guide.verdict;
+  const firstAgentStep = guide.steps.find((s) => s.owner === "agent");
 
-  // Sections are linkable (/guides/slack#troubleshoot) so a teammate can be sent straight there.
-  useEffect(() => {
-    const fromHash = () => {
-      const h = window.location.hash.slice(1);
-      if (TABS.some((t) => t.id === h)) setTab(h as TabId);
-    };
-    fromHash();
-    window.addEventListener("hashchange", fromHash);
-    return () => window.removeEventListener("hashchange", fromHash);
-  }, []);
-
-  function select(id: TabId) {
-    setTab(id);
-    history.replaceState(null, "", `#${id}`);
-  }
-
-  const counts: Partial<Record<TabId, number>> = {
+  const counts: Partial<Record<string, number>> = {
     steps: guide.steps.length,
     permissions: guide.scopeTiers.length,
     know: guide.nuances.length,
     troubleshoot: guide.blockers.length,
   };
+  const toc = useMemo(() => SECTIONS.map((s) => ({ ...s, count: counts[s.id] })), [guide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <nav aria-label="Breadcrumb" className="text-[0.9375rem] text-muted">
+        <Link href="/#guides" className="hover:text-ink">
+          Guides
+        </Link>
+        <span aria-hidden className="px-2">/</span>
+        <span className="text-ink-2">{guide.app.name}</span>
+      </nav>
+
+      <header className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         <div className="max-w-3xl">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{guide.app.name}</h1>
-            <DifficultyBadge difficulty={v.difficulty} />
-            <InfoTip label="What the difficulty rating means" align="start">
-              <span className="block font-medium">{DIFFICULTY[v.difficulty].label}</span>
-              {DIFFICULTY[v.difficulty].meaning}. Every app is rated on the same scale: trivial, moderate, hard or gated.
-            </InfoTip>
+            <h1 className="text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.04]">{guide.app.name}</h1>
+            <span className="inline-flex items-center">
+              <DifficultyBadge difficulty={v.difficulty} />
+              <InfoTip label="What the difficulty rating means" align="start">
+                <span className="block font-medium">{DIFFICULTY[v.difficulty].label}</span>
+                {DIFFICULTY[v.difficulty].meaning}. Every app is rated on the same scale: trivial, moderate, hard or gated.
+              </InfoTip>
+            </span>
           </div>
           <Summary text={v.summary} />
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className={`rounded px-2 py-0.5 ${BANNER[guide.verification.status].cls}`}>{BANNER[guide.verification.status].text}</span>
+          <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <span className={`rounded-[4px] px-2 py-0.5 ${BANNER[guide.verification.status].cls}`}>{BANNER[guide.verification.status].text}</span>
             <span className="text-muted">
-              Researched {guide.verification.lastChecked}
-              {guide.verification.reviewedOn && ` · reviewed by a person ${guide.verification.reviewedOn}`}
+              Researched <time className="measured text-ink-2">{guide.verification.lastChecked}</time>
             </span>
-            <button type="button" onClick={() => select("resources")} className="font-medium text-ink underline underline-offset-2 hover:text-cobalt">
+            {guide.verification.reviewedOn && (
+              <span className="text-muted">
+                Reviewed <time className="measured text-ink-2">{guide.verification.reviewedOn}</time>
+              </span>
+            )}
+            <a href="#resources" className="text-ink underline decoration-line-2 underline-offset-4 hover:text-person">
               How it was made
-            </button>
+            </a>
           </p>
         </div>
-        <div className="grid w-full gap-2 sm:w-60">
-          <button type="button" onClick={() => setChatOpen(true)} className="flex h-11 items-center justify-center rounded-lg bg-ink px-4 text-sm font-medium text-surface hover:bg-ink/90">
-            Chat about this guide
-          </button>
+        <div className="flex flex-wrap gap-3 lg:w-64 lg:flex-col">
           <button
             type="button"
-            onClick={() => setChatOpen(true)}
-            className="flex h-11 items-center justify-center rounded-lg border border-trivial/40 bg-trivial-bg/50 px-4 text-sm font-medium text-trivial hover:border-trivial"
+            className="btn btn-primary"
+            onClick={() => (firstAgentStep ? doWithAI({ kind: "draft", title: firstAgentStep.title, detail: firstAgentStep.detail }) : setChatOpen(true))}
           >
-            ▶ Have the AI do the work
+            Have AI do the paperwork
+          </button>
+          <button type="button" className="btn" onClick={() => setChatOpen(true)}>
+            Ask about this guide
           </button>
         </div>
       </header>
 
-      <section aria-label="How long it takes" className="mt-6 rounded-xl border border-line bg-surface p-5 sm:p-6">
-        <div className="grid gap-5 md:grid-cols-2 md:gap-8">
-          <Estimate
-            label="Working in dev"
-            range={v.timeToDev.range}
-            sub="Signing in with your own account"
-            band={<TimelineBand min={v.timeToDev.hours.min} max={v.timeToDev.hours.max} className="bg-ink" />}
-            tip={
-              <>
-                <span className="block font-medium">How we estimated this</span>
-                Time to register an app and complete one sign-in with your own account. It covers console setup, not building your integration.
-                <EstimateEvidence evidence={v.timeToDev.evidence} />
-              </>
-            }
-          />
-          <Estimate
-            label="Any user can connect"
-            range={v.timeToProd.range}
-            sub={v.timeToProd.assumes}
-            band={<TimelineBand min={v.timeToProd.hours.min} max={v.timeToProd.hours.max} className={DIFFICULTY[v.difficulty].bar} />}
-            tip={
-              <>
-                <span className="block font-medium">How we estimated this</span>
-                {v.timeToProd.assumes} Includes waiting on: {v.timeToProd.waitingOn}. Provider review times vary, so this is a range, not a promise.
-                <EstimateEvidence evidence={v.timeToProd.evidence} />
-              </>
-            }
-          />
+      <section aria-label="How long it takes" className="panels mt-10 md:grid-cols-2">
+        <div className="px-6 pt-6 pb-5">
+          <p className="flex items-center text-[0.9375rem] text-muted">
+            Works for you in dev
+            <InfoTip label="How the dev time is estimated" align="start">
+              <span className="block font-medium">How we estimated this</span>
+              Time to register an app and complete one sign-in with your own account. It covers console setup, not building your integration.
+              <EstimateEvidence evidence={v.timeToDev.evidence} />
+            </InfoTip>
+          </p>
+          <p className="measured mt-1 text-[clamp(2rem,3.4vw,2.75rem)] leading-none tracking-[-0.03em] text-cool">{formatRange(v.timeToDev.range)}</p>
+          <p className="mt-3 text-sm text-muted">Signing in with your own account</p>
         </div>
-        <dl className="mt-5 grid gap-4 border-t border-line pt-4 text-sm sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+        <div className="px-6 pt-6 pb-5">
+          <p className="flex items-center text-[0.9375rem] text-muted">
+            Any user can connect
+            <InfoTip label="How the any-user time is estimated" align="start">
+              <span className="block font-medium">How we estimated this</span>
+              {v.timeToProd.assumes} Provider review times vary, so this is a range, not a promise.
+              <EstimateEvidence evidence={v.timeToProd.evidence} />
+            </InfoTip>
+          </p>
+          <p className="measured mt-1 text-[clamp(2.5rem,4.6vw,3.75rem)] leading-none tracking-[-0.04em]">{formatRange(v.timeToProd.range)}</p>
+          <p className="mt-3 max-w-[60ch] text-sm text-muted">{v.timeToProd.assumes}</p>
+        </div>
+        <div className="px-6 pt-5 pb-4 md:col-span-2">
+          <WaitRail dev={v.timeToDev.hours} prod={v.timeToProd.hours} label={`Works for you after ${formatRange(v.timeToDev.range)}; any user after ${formatRange(v.timeToProd.range)}`} />
+        </div>
+        <dl className="grid gap-5 px-6 py-5 text-[0.9375rem] md:col-span-2 md:grid-cols-[1fr_1fr_auto] md:items-start">
           <div>
-            <dt className="text-muted">Waiting on</dt>
-            <dd className="mt-0.5">
-              {v.timeToProd.waitingOn}
-            </dd>
+            <dt className="text-muted">What you wait on</dt>
+            <dd className="mt-1 text-ink-2">{v.timeToProd.waitingOn}</dd>
           </div>
           <div>
             <dt className="text-muted">Cost</dt>
-            <dd className="mt-0.5">{costLabel(v.cost)}</dd>
+            <dd className="mt-1 text-ink-2">{costLabel(v.cost)}</dd>
           </div>
           <ShareBar markdown={markdown} filename={`${guide.app.slug}-oauth-guide.md`} />
         </dl>
       </section>
 
-      <div className="mt-8">
-        <div className="sticky top-0 z-30 -mx-4 border-b border-line bg-paper/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-paper via-paper/80 to-transparent sm:hidden" />
-          <button
-            type="button"
-            aria-label="More sections"
-            onClick={() => tabsRef.current?.scrollBy({ left: 180, behavior: "smooth" })}
-            className="absolute top-1/2 right-1 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm sm:hidden"
-          >
-            ›
-          </button>
-          <div ref={tabsRef} role="tablist" aria-label="Guide sections" className="-mb-px flex gap-1 overflow-x-auto pr-10 sm:pr-0">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                role="tab"
-                id={`tab-${t.id}`}
-                aria-selected={tab === t.id}
-                aria-controls={`panel-${t.id}`}
-                onClick={() => select(t.id)}
-                className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium whitespace-nowrap ${tab === t.id ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`}
-              >
-                {t.label}
-                {counts[t.id] !== undefined && <span className="font-normal text-muted"> {counts[t.id]}</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="max-w-4xl pt-6">
-          {tab === "intro" && <IntroPanel guide={guide} sources={sources} onDo={doWithAI} />}
-          {tab === "steps" && <StepsPanel guide={guide} sources={sources} onDo={doWithAI} />}
-          {tab === "permissions" && <PermissionsPanel guide={guide} sources={sources} />}
-          {tab === "know" && <KnowPanel guide={guide} sources={sources} />}
-          {tab === "troubleshoot" && <TroubleshootPanel guide={guide} sources={sources} />}
-          {tab === "resources" && <ResourcesPanel guide={guide} />}
-        </div>
+      <div className="mt-20 grid gap-12 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-16">
+        <aside className="hidden lg:block">
+          <OnThisPage items={toc} />
+        </aside>
+        <article className="flex max-w-4xl min-w-0 flex-col gap-28">
+          <section id="intro" className="scroll-mt-8">
+            <IntroPanel guide={guide} sources={sources} onDo={doWithAI} />
+          </section>
+          <section id="steps" className="scroll-mt-8">
+            <StepsPanel guide={guide} sources={sources} onDo={doWithAI} />
+          </section>
+          <section id="permissions" className="scroll-mt-8">
+            <PermissionsPanel guide={guide} sources={sources} />
+          </section>
+          {guide.nuances.length > 0 && (
+            <section id="know" className="scroll-mt-8">
+              <KnowPanel guide={guide} sources={sources} />
+            </section>
+          )}
+          {guide.blockers.length > 0 && (
+            <section id="troubleshoot" className="scroll-mt-8">
+              <TroubleshootPanel guide={guide} sources={sources} />
+            </section>
+          )}
+          <section id="resources" className="scroll-mt-8">
+            <ResourcesPanel guide={guide} />
+          </section>
+        </article>
       </div>
 
       <ErrorBoundary
         fallback={
           chatOpen ? (
-            <div role="alert" className="fixed right-4 bottom-4 z-50 max-w-sm rounded-lg bg-ink px-4 py-3 text-sm text-surface shadow-lg">
+            <div role="alert" className="fixed right-4 bottom-4 z-50 max-w-sm rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-sm">
               Chat is unavailable right now. The guide itself is unaffected.
             </div>
           ) : null
@@ -219,11 +209,11 @@ function Summary({ text }: { text: string }) {
   const headline = match ? match[1] : text;
   const rest = match ? text.slice(match[0].length) : "";
   return (
-    <div className="mt-3 max-w-3xl">
-      <p className="text-lg leading-relaxed font-medium text-ink">{headline}</p>
+    <div className="mt-4 max-w-3xl">
+      <p className="text-xl leading-normal text-ink">{headline}</p>
       {rest && (
         <>
-          {open && <p className="mt-1 leading-relaxed text-ink/75">{rest}</p>}
+          {open && <p className="mt-2 leading-relaxed text-ink-2">{rest}</p>}
           <button type="button" onClick={() => setOpen(!open)} className="mt-1 text-sm font-medium text-muted underline underline-offset-2 hover:text-ink">
             {open ? "Show less" : "Read more"}
           </button>
@@ -233,37 +223,18 @@ function Summary({ text }: { text: string }) {
   );
 }
 
-function Estimate({ label, range, sub, band, tip }: { label: string; range: string; sub: string; band: React.ReactNode; tip: React.ReactNode }) {
-  return (
-    <div>
-      <p className="flex items-center text-sm font-medium text-muted">
-        {label}
-        <InfoTip label={`How "${label}" is estimated`} align="start">
-          {tip}
-        </InfoTip>
-      </p>
-      <p className="mt-1 font-display text-3xl font-semibold tracking-tight">{range}</p>
-      <p className="mt-1 text-sm text-muted">
-        {sub}
-      </p>
-      <div className="relative mt-3 h-2.5 rounded-full bg-faint">{band}</div>
-      <TimelineTicks />
-    </div>
-  );
-}
-
 function EstimateEvidence({ evidence }: { evidence: Guide["verdict"]["timeToDev"]["evidence"] }) {
   return (
-    <span className="mt-2 block border-t border-surface/15 pt-2">
+    <span className="mt-2 block border-t border-line pt-2">
       Evidence: <span className="font-medium">{EVIDENCE[evidence.label].label}</span>
-      {evidence.note && <span className="mt-1 block text-surface/80">{evidence.note}</span>}
+      {evidence.note && <span className="mt-1 block text-muted">{evidence.note}</span>}
     </span>
   );
 }
 
 function OwnerTag({ owner }: { owner: keyof typeof OWNER }) {
   return (
-    <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${OWNER[owner].cls}`} title={OWNER[owner].hint}>
+    <span className={`shrink-0 rounded-[4px] px-2 py-0.5 text-xs font-medium whitespace-nowrap ${OWNER[owner].cls}`} title={OWNER[owner].hint}>
       {OWNER[owner].label}
     </span>
   );
@@ -271,7 +242,7 @@ function OwnerTag({ owner }: { owner: keyof typeof OWNER }) {
 
 function PanelTitle({ children, tip }: { children: React.ReactNode; tip?: React.ReactNode }) {
   return (
-    <h2 className="flex items-center font-display text-xl font-semibold tracking-tight">
+    <h2 className="flex items-center text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[1.06]">
       {children}
       {tip && (
         <InfoTip label="More about this section" align="start">
@@ -284,14 +255,14 @@ function PanelTitle({ children, tip }: { children: React.ReactNode; tip?: React.
 
 function IntroPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceIndex; onDo: (t: AssistantTask) => void }) {
   return (
-    <div className="space-y-10">
+    <div className="space-y-16">
       <section>
         <PanelTitle tip="Have these ready before you open the provider's console. Missing ones are the usual cause of rejected reviews.">What you need first</PanelTitle>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        <ul className="panels mt-6 sm:grid-cols-2">
           {guide.prerequisites.map((p) => (
-            <li key={p.item} className="rounded-xl border border-line bg-surface p-4">
+            <li key={p.item} className="p-5">
               <p className="font-medium">{p.item}</p>
-              <p className="mt-1 text-sm [overflow-wrap:anywhere] text-ink/75">{p.why}</p>
+              <p className="mt-1 text-sm [overflow-wrap:anywhere] text-ink-2">{p.why}</p>
               <div className="mt-2">
                 <EvidenceTag evidence={p.evidence} sources={sources} />
               </div>
@@ -318,8 +289,8 @@ function WhoDoesWhat({ guide, onDo }: { guide: Guide; onDo: (t: AssistantTask) =
   const owners = ["agent", "human", "wait"] as const;
   const steps = (o: keyof typeof OWNER) => guide.steps.map((s, i) => ({ ...s, n: i + 1 })).filter((s) => s.owner === o);
   return (
-    <div className="mt-4">
-      <div className="grid grid-cols-3 gap-3">
+    <div className="mt-6">
+      <div className="panels grid-cols-3">
         {owners.map((o) => {
           const n = steps(o).length;
           const active = open === o;
@@ -330,22 +301,22 @@ function WhoDoesWhat({ guide, onDo }: { guide: Guide; onDo: (t: AssistantTask) =
               aria-expanded={active}
               aria-controls="who-panel"
               onClick={() => setOpen(active ? null : o)}
-              className={`rounded-xl border p-4 text-left transition-colors ${active ? "border-ink bg-surface" : "border-line bg-surface hover:border-ink/40"}`}
+              className={`p-5 text-left transition-colors ${active ? "!bg-faint" : "hover:!bg-faint"}`}
             >
               <span className="flex items-start justify-between gap-2">
-                <span className="font-display text-2xl font-semibold">{n}</span>
+                <span className="measured text-3xl leading-none">{n}</span>
                 <svg viewBox="0 0 20 20" className={`mt-1.5 size-4 shrink-0 text-muted transition-transform ${active ? "rotate-180" : ""}`} aria-hidden>
                   <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
-              <span className="mt-0.5 block text-sm font-medium">{OWNER[o].label}</span>
+              <span className={`mt-3 inline-block rounded-[4px] px-2 py-0.5 text-sm font-medium ${OWNER[o].cls}`}>{OWNER[o].label}</span>
               <span className="block text-xs text-muted">{n === 1 ? "step" : "steps"}</span>
             </button>
           );
         })}
       </div>
       {open && (
-        <div id="who-panel" className="mt-3 rounded-xl border border-line bg-surface p-4">
+        <div id="who-panel" className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-5">
           <p className="text-sm text-muted">{OWNER[open].hint}</p>
           {steps(open).length === 0 ? (
             <p className="mt-3 text-sm">None for this provider.</p>
@@ -356,7 +327,7 @@ function WhoDoesWhat({ guide, onDo }: { guide: Guide; onDo: (t: AssistantTask) =
                   <span className="min-w-0 flex-1 font-medium">
                     {s.n}. {s.title}
                   </span>
-                  {s.duration && <span className="text-sm text-muted">{s.duration}</span>}
+                  {s.duration && <span className="measured text-sm text-muted">{formatRange(s.duration)}</span>}
                   {open === "agent" && (
                     <>
                       <DoButton onClick={() => onDo({ kind: "draft", title: s.title, detail: s.detail })} />
@@ -406,11 +377,11 @@ function StepsPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceInd
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PanelTitle tip="Tick each step off as you go. Your progress is saved in this browser. Expand a step for details and links.">Steps involved</PanelTitle>
         <div className="flex items-center gap-3 text-sm text-muted">
-          <span>
-            {done.length} of {total} done
+          <span className="measured">
+            {done.length}/{total} done
           </span>
           <span className="relative h-1.5 w-28 rounded-full bg-faint" aria-hidden>
-            <span className="absolute inset-y-0 left-0 rounded-full bg-trivial transition-[width]" style={{ width: `${pct}%` }} />
+            <span className="absolute inset-0 origin-left rounded-full bg-ok transition-transform duration-300" style={{ transform: `scaleX(${pct / 100})` }} />
           </span>
           {done.length > 0 && (
             <button
@@ -428,23 +399,24 @@ function StepsPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceInd
           )}
         </div>
       </div>
-      <ol className="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+      <ol className="mt-6 divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
         {guide.steps.map((s, i) => {
           const checked = done.includes(i);
           return (
-            <li key={i} className={`flex gap-3 px-4 py-3 transition-colors ${checked ? "bg-trivial-bg/60" : ""}`}>
+            <li key={i} className={`flex gap-4 px-5 py-4 transition-colors ${checked ? "bg-ok-soft" : ""}`}>
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={() => toggle(i)}
                 aria-label={`Mark step ${i + 1} done: ${s.title}`}
-                className="mt-1 size-4 shrink-0 cursor-pointer accent-trivial"
+                className="mt-1 size-4 shrink-0 cursor-pointer accent-[var(--c-ok)]"
               />
               <details className="group/step min-w-0 flex-1">
                 <summary className="flex cursor-pointer list-none items-start gap-3 [&::-webkit-details-marker]:hidden">
                   <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className={`font-medium ${checked ? "text-trivial line-through decoration-trivial/60" : ""}`}>
-                      {i + 1}. {s.title}
+                    <span className={checked ? "text-muted line-through decoration-line-2" : ""}>
+                      <span className="measured mr-2 text-muted">{i + 1}</span>
+                      {s.title}
                     </span>
                     {/* AI steps are identified by their "Do it with AI" button, so they skip the tag. */}
                     {(s.owner !== "agent" || checked) && <OwnerTag owner={s.owner} />}
@@ -454,14 +426,14 @@ function StepsPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceInd
                         <CopyPrompt compact prompt={buildPrompt(guide, s.title, s.detail, s.url)} />
                       </>
                     )}
-                    {s.duration && <span className="text-sm text-muted">{s.duration}</span>}
+                    {s.duration && <span className="measured text-sm text-muted">{formatRange(s.duration)}</span>}
                   </span>
                   <svg viewBox="0 0 20 20" className="mt-1 size-4 shrink-0 text-muted transition-transform group-open/step:rotate-180" aria-hidden>
                     <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </summary>
                 <div className="mt-2 space-y-2 pb-1">
-                  <p className="leading-relaxed [overflow-wrap:anywhere] text-ink/85">{s.detail}</p>
+                  <p className="leading-relaxed [overflow-wrap:anywhere] text-ink-2">{s.detail}</p>
                   {s.url && (
                     <a href={safeHref(s.url)} target="_blank" rel="noreferrer" className="block truncate text-sm text-cobalt underline underline-offset-2">
                       {s.url.replace(/^https:\/\//, "")}
@@ -483,23 +455,23 @@ function PermissionsPanel({ guide, sources }: { guide: Guide; sources: SourceInd
     <div>
       <PanelTitle tip="Providers review apps based on the permissions (scopes) they request. Asking for less usually means less review.">Permissions</PanelTitle>
       <p className="mt-1 text-muted">Ask for the lowest tier your agent needs. Higher tiers add review time.</p>
-      <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="mt-6 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
         {guide.scopeTiers.map((t) => (
-          <li key={t.tier} className="grid gap-2 p-4 sm:grid-cols-[1fr_auto] sm:gap-6">
+          <li key={t.tier} className="grid gap-2 p-5 sm:grid-cols-[1fr_auto] sm:gap-6">
             <div className="min-w-0">
               <p className="font-medium">{t.tier}</p>
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {t.examples.slice(0, 5).map((x) => (
-                  <code key={x} className="max-w-full rounded bg-faint px-1.5 py-0.5 text-xs [overflow-wrap:anywhere]" title={x}>
+                  <code key={x} className="measured max-w-full rounded-[4px] bg-faint px-1.5 py-0.5 text-xs [overflow-wrap:anywhere]" title={x}>
                     {x.replace(/^https:\/\/www\.googleapis\.com\/auth\//, "")}
                   </code>
                 ))}
               </div>
-              <p className="mt-2 text-sm leading-relaxed [overflow-wrap:anywhere] text-ink/80">{t.impact}</p>
+              <p className="mt-2 text-sm leading-relaxed [overflow-wrap:anywhere] text-ink-2">{t.impact}</p>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:flex-col sm:items-end">
-              {t.reviewRequired ? <span className="font-medium text-hard">Review required</span> : <span className="font-medium text-trivial">No review</span>}
-              <span className="text-muted">{t.time}</span>
+              {t.reviewRequired ? <span className="font-medium text-bad">Review required</span> : <span className="font-medium text-ok">No review</span>}
+              <span className="measured text-ink-2">{formatRange(t.time)}</span>
               <EvidenceTag evidence={t.evidence} sources={sources} align="end" />
             </div>
           </li>
@@ -529,15 +501,15 @@ function KnowPanel({ guide, sources }: { guide: Guide; sources: SourceIndex }) {
   return (
     <div>
       <PanelTitle tip="Things that don't block setup but tend to surprise developers later.">Good to know</PanelTitle>
-      <div className="mt-4 space-y-6">
+      <div className="mt-6 space-y-8">
         {groups.map((g) => (
           <section key={g.id}>
-            <h3 className="text-sm font-medium text-muted">{g.label}</h3>
-            <ul className="mt-2 space-y-2">
+            <h3 className="text-[0.9375rem] text-muted">{g.label}</h3>
+            <ul className="mt-3 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
               {g.items.map((n) => (
-                <li key={n.text} className="flex gap-3 rounded-lg bg-surface px-4 py-3 shadow-[inset_3px_0_0_var(--color-line)]">
+                <li key={n.text} className="flex gap-4 px-5 py-4">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[0.9375rem] leading-relaxed [overflow-wrap:anywhere] text-ink/85">{n.text}</p>
+                    <p className="leading-relaxed [overflow-wrap:anywhere] text-ink-2">{n.text}</p>
                   </div>
                   <div className="shrink-0 pt-0.5">
                     <EvidenceTag evidence={n.evidence} sources={sources} align="end" />
@@ -567,26 +539,26 @@ function TroubleshootPanel({ guide, sources }: { guide: Guide; sources: SourceIn
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Paste an error message or describe the problem"
-        className="mt-4 h-11 w-full rounded-lg border border-line bg-surface px-4 placeholder:text-muted/70 focus:border-ink focus:outline-none"
+        className="mt-6 h-12 w-full rounded-[var(--radius-pill)] border border-line-2 bg-faint px-4 placeholder:text-muted"
       />
       {matches.length === 0 ? (
         <p className="mt-4 text-muted">No known problem matches that. Try “Chat about this guide”, or check the official docs under Resources.</p>
       ) : (
-        <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+        <ul className="mt-4 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
           {matches.map((b) => (
             <li key={b.symptom}>
               <details className="group" open={words.length > 0 && matches.length <= 2}>
-                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 hover:bg-paper [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1 font-medium">{b.symptom}</span>
+                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-faint [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 flex-1">{b.symptom}</span>
                   <Chevron />
                 </summary>
-                <div className="space-y-2 px-4 pb-4">
-                  <p className="[overflow-wrap:anywhere] text-ink/85">
+                <div className="space-y-2 px-5 pb-5">
+                  <p className="[overflow-wrap:anywhere] text-ink-2">
                     <span className="text-muted">Why: </span>
                     {b.cause}
                   </p>
-                  <p className="[overflow-wrap:anywhere] text-ink/85">
-                    <span className="font-medium text-trivial">Fix: </span>
+                  <p className="[overflow-wrap:anywhere] text-ink-2">
+                    <span className="font-medium text-ok">Fix: </span>
                     {b.fix}
                   </p>
                   <EvidenceTag evidence={b.evidence} sources={sources} />
@@ -602,7 +574,7 @@ function TroubleshootPanel({ guide, sources }: { guide: Guide; sources: SourceIn
 
 function ResourcesPanel({ guide }: { guide: Guide }) {
   return (
-    <div className="space-y-10">
+    <div className="space-y-16">
       <section>
         <PanelTitle tip="The agent's own trail: what it read, what it tried, what it decided to dig into and why, and what its audit changed.">How this guide was made</PanelTitle>
         <div className="mt-3">
@@ -612,11 +584,11 @@ function ResourcesPanel({ guide }: { guide: Guide }) {
 
       <section>
         <PanelTitle>Official docs</PanelTitle>
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+        <ul className="panels mt-6 sm:grid-cols-2">
           {guide.officialDocs.map((d) => (
             <li key={d.url}>
-              <a href={safeHref(d.url)} target="_blank" rel="noreferrer" title={d.url} className="flex h-full items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3 hover:border-ink">
-                <span className="font-medium">{d.label}</span>
+              <a href={safeHref(d.url)} target="_blank" rel="noreferrer" title={d.url} className="flex h-full min-h-14 items-center justify-between gap-3 px-5 py-3 hover:bg-faint">
+                <span>{d.label}</span>
                 <svg viewBox="0 0 16 16" className="size-3.5 shrink-0 text-muted" aria-hidden>
                   <path d="M6 3h7v7M13 3L5 11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -629,7 +601,7 @@ function ResourcesPanel({ guide }: { guide: Guide }) {
       {guide.verification.corrections.length > 0 && (
         <section>
           <PanelTitle tip="Claims a person checked against the provider's docs or a real setup attempt, and changed.">What we corrected</PanelTitle>
-          <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className="mt-6 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
             {guide.verification.corrections.map((c) => (
               <li key={c.claim} className="p-4 text-sm">
                 <p className="font-medium">{c.claim}</p>
@@ -645,9 +617,9 @@ function ResourcesPanel({ guide }: { guide: Guide }) {
       )}
 
       <section>
-        <div className="rounded-xl border border-moderate/30 bg-moderate-bg/50 p-5">
-          <h3 className="font-medium">Still uncertain</h3>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink/85">
+        <div className="rounded-[var(--radius-card)] border border-line bg-faint p-6">
+          <h3 className="text-xl">Still uncertain</h3>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-ink-2">
             {guide.verification.openQuestions.length ? guide.verification.openQuestions.map((x) => <li key={x}>{x}</li>) : <li>Nothing outstanding.</li>}
           </ul>
         </div>
@@ -661,7 +633,7 @@ function ResourcesPanel({ guide }: { guide: Guide }) {
         <ol className="mt-4 space-y-2 text-sm">
           {guide.sources.map((s, i) => (
             <li key={s.id} id={`source-${s.id}`} className="grid grid-cols-[2rem_1fr]">
-              <span className="text-muted">[{i + 1}]</span>
+              <span className="measured text-muted">[{i + 1}]</span>
               <a href={safeHref(s.url)} target="_blank" rel="noreferrer" className="break-words text-cobalt underline decoration-cobalt/30 underline-offset-2 hover:decoration-cobalt">
                 {s.title}
               </a>
@@ -683,9 +655,9 @@ function DoButton({ onClick }: { onClick: () => void }) {
         onClick();
       }}
       title="The AI does this step for you here, using the guide and your product details"
-      className="inline-flex shrink-0 items-center gap-1 rounded bg-trivial px-1.5 py-0.5 text-xs font-medium text-surface hover:bg-trivial/90"
+      className="inline-flex min-h-8 shrink-0 items-center rounded-[4px] bg-cool px-2.5 text-xs font-medium text-surface transition-opacity hover:opacity-90"
     >
-      ▶ Do it with AI
+      Do it with AI
     </button>
   );
 }

@@ -6,7 +6,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  // Profile pictures from the two sign-in providers, nothing broader.
+  "img-src 'self' data: https://lh3.googleusercontent.com https://avatars.githubusercontent.com",
   "font-src 'self'",
   "connect-src 'self'",
   "frame-ancestors 'none'",

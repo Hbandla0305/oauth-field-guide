@@ -197,6 +197,7 @@ npm run dev                     # http://localhost:3000
 | `FIRECRAWL_API_KEY` | Reading docs pages (falls back to OpenAI web search without it) |
 | `IP_HASH_SALT` | Rate limiting (required in production) |
 | `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` | Optional Slack app |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_*`, `GITHUB_CLIENT_*` | Optional sign-in; see [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) |
 | `GENERATION_ENABLED=false` | Kill switch for live research and chat |
 
 **Useful scripts**

@@ -1,5 +1,7 @@
 # Security review: OAuth Field Guide
 
+> **Historical (October 2026).** This review describes the code as it was on that date. It is kept for the record; its findings have since been fixed or carried into later reviews. For the current review and its status, see [SECURITY_REVIEW_2026-11.md](SECURITY_REVIEW_2026-11.md).
+
 Scope: Next.js 15.5.27 app router on Vercel, Neon Postgres, OpenAI + Firecrawl, public MCP endpoint, Slack endpoints.
 Reviewed: working tree on `feat/ai-assistant` (one uncommitted change to `src/app/api/chat/route.ts`, included), all 34 commits across all branches, live read-only queries against the Neon DB.
 Method: code read of every route and lib under `src/`, secret scans of tree and full history, DB role inspection, `npm audit`.

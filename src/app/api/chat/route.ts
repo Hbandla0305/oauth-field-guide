@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
-import { client, groqSafe, routes } from "@/lib/ai";
+import { byokError, clientFor, groqSafe, ourCost, routesFor, ByokError, type Byok } from "@/lib/ai";
 import { z } from "zod";
-import { LIMITS, costOf, generationEnabled } from "@/lib/agent/config";
+import { LIMITS, generationEnabled } from "@/lib/agent/config";
 import { CHAT_INSTRUCTIONS, DRAFT_INSTRUCTIONS, PACK_INSTRUCTIONS } from "@/lib/agent/prompts";
 import { findGuide } from "@/lib/guides";
 import { hashIp, reserveChat, settleRun } from "@/lib/db";
@@ -10,6 +10,7 @@ import { guideContext } from "@/lib/guide-text";
 import { crossSiteRefusal } from "@/lib/request-guard";
 import { accountsLive, getSession } from "@/lib/auth";
 import { charge, chatAction, confirmCharge, releaseCharge, signInPath, type Charge } from "@/lib/credits";
+import { byokFor } from "@/lib/key-vault";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -67,13 +68,20 @@ export async function POST(req: NextRequest) {
   const guide = await findGuide(slug);
   if (!guide) return Response.json({ error: "Guide not found." }, { status: 404 });
 
-  // With sign-in set up, the assistant needs an account: questions use the free daily allowance,
-  // drafts and review packs hold credits up front. Without it, nothing changes (anonymous, per IP).
+  // With sign-in set up, the assistant needs an account, and every action holds its credits up front
+  // (question 1, draft 1, review pack 3), unless the user brought a verified OpenAI or Groq key: then
+  // it runs on their key and costs nothing. Without accounts, nothing changes (anonymous, per IP).
   let paid: Charge | null = null;
+  let byok: Byok | null = null;
+  let payer: string | null = null;
   if (accountsLive()) {
     const session = await getSession();
     if (!session) return Response.json({ error: "Sign in to use the assistant.", signIn: signInPath(`/guides/${slug}`) }, { status: 401 });
-    const result = await charge(session.user.id, chatAction(task), slug).catch((e) => {
+    byok = await byokFor(session.user.id);
+    if (!byok) payer = session.user.id;
+  }
+  if (payer) {
+    const result = await charge(payer, chatAction(task), slug).catch((e) => {
       console.error("credit charge failed", e instanceof Error ? e.message : e);
       return null;
     });
@@ -100,21 +108,21 @@ export async function POST(req: NextRequest) {
       try {
         // Questions are quick answers (Groq first). Drafts and review packs are where quality
         // matters (OpenAI first). Either falls back to the other provider if the first fails
-        // before any text was sent.
+        // before any text was sent. On the user's own key there is one route and no fallback.
         const tier = task ? "quality" : "answer";
         const instructions = `${task === "pack" ? PACK_INSTRUCTIONS : task === "draft" ? DRAFT_INSTRUCTIONS : CHAT_INSTRUCTIONS}\n\n${profileText(profile)}\n\n${guideContext(guide)}`;
         const input = messages.map((m) => ({ role: m.role, content: m.content }));
         const maxOutput = task === "pack" ? LIMITS.chat.maxOutputTokensPack : task === "draft" ? LIMITS.chat.maxOutputTokensDraft : LIMITS.chat.maxOutputTokens;
         const signal = AbortSignal.timeout(task ? 100_000 : 45_000);
         const clean = (t: string) => t.replace(/\s*—\s*/g, ", ");
-        const available = routes(tier);
+        const available = routesFor(tier, byok);
         if (!available.length) throw new Error("No AI provider is configured.");
         let sent = false;
         for (const [i, r] of available.entries()) {
           try {
             if (r.provider === "openai") {
               // OpenAI streams token by token.
-              const res = client("openai").responses.stream(
+              const res = clientFor(r).responses.stream(
                 { model: r.model, instructions, input, reasoning: { effort: "minimal" }, max_output_tokens: maxOutput, store: false },
                 { signal },
               );
@@ -124,20 +132,22 @@ export async function POST(req: NextRequest) {
                   controller.enqueue(encoder.encode(clean(event.delta)));
                 }
               }
-              usd = costOf(r.model, (await res.finalResponse()).usage);
+              usd = ourCost(r, (await res.finalResponse()).usage);
             } else {
               // Groq answers fast enough to send whole; its Responses streaming is undocumented.
-              const res = await client("groq").responses.create(
+              const res = await clientFor(r).responses.create(
                 { model: r.model, instructions, input, reasoning: { effort: "minimal" }, max_output_tokens: maxOutput, store: false, ...groqSafe(r, "minimal") },
                 { signal },
               );
               if (!res.output_text?.trim()) throw new Error(`${r.model} returned an empty answer`);
               sent = true;
               controller.enqueue(encoder.encode(clean(res.output_text)));
-              usd = costOf(r.model, res.usage);
+              usd = ourCost(r, res.usage);
             }
             break;
           } catch (err) {
+            // The user's key failed: say so (in our words; provider messages can echo the key).
+            if (r.client && !signal.aborted) throw byokError(r, err);
             // Once text has reached the reader, switching providers would garble the answer.
             if (sent || signal.aborted || i === available.length - 1) throw err;
             console.warn(`[ai] chat: ${r.provider}/${r.model} failed (${err instanceof Error ? err.message : err}), trying the next provider`);
@@ -148,11 +158,12 @@ export async function POST(req: NextRequest) {
         await settleRun(reservation.runId, usd, "answered", slug);
       } catch (err) {
         if (paid) await releaseCharge(paid);
-        console.error("chat failed", err instanceof Error ? err.message : err);
+        console.error("chat failed", err instanceof ByokError ? `user key ${err.provider} ${err.status ?? "no status"}` : err instanceof Error ? err.message : err);
         // A timeout keeps the full reservation; other failures pay at least half of it, since a call
-        // can fail after spending tokens we never saw.
-        await settleRun(reservation.runId, err instanceof Error && err.name === "AbortError" ? Math.max(usd, LIMITS.chat.reservePerMessageUsd) : Math.max(usd, LIMITS.chat.reservePerMessageUsd / 2), "failed", slug).catch(() => {});
-        controller.enqueue(encoder.encode("\n\nThe answer was cut off. Try asking again."));
+        // can fail after spending tokens we never saw. On the user's own key, we spent nothing.
+        const spent = byok ? usd : err instanceof Error && err.name === "AbortError" ? Math.max(usd, LIMITS.chat.reservePerMessageUsd) : Math.max(usd, LIMITS.chat.reservePerMessageUsd / 2);
+        await settleRun(reservation.runId, spent, "failed", slug).catch(() => {});
+        controller.enqueue(encoder.encode(err instanceof ByokError ? `\n\n${err.message}` : "\n\nThe answer was cut off. Try asking again."));
       } finally {
         controller.close();
       }

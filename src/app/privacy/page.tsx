@@ -27,7 +27,7 @@ const LINKS = {
   slack: "https://slack.com/trust/privacy/privacy-policy",
 };
 
-const UNTIL_DELETED = "Until you ask us to delete your account.";
+const UNTIL_DELETED = "Until you delete your account.";
 
 const ROWS: DataRow[] = [
   {
@@ -59,6 +59,18 @@ const ROWS: DataRow[] = [
     why: "To stop people flooding the sign-in and email code endpoints.",
     where: "Our database.",
     kept: "Removed automatically once their window has passed (at most 10 minutes), the next time the limiter runs.",
+  },
+  {
+    data: "Credit records",
+    why: "To track your credit balance, and to prevent abuse of the free sign-up credits: we give them once per network per day.",
+    where: "Our database. The sign-up credit record holds a hashed network identifier, never your IP address.",
+    kept: "As long as the credit records, which is until you delete your account.",
+  },
+  {
+    data: "Your API keys",
+    why: "To run the AI requests you trigger on your own provider account, if you choose to add a key.",
+    where: "Our database, encrypted with AES-256-GCM. Only the last 4 characters are shown back to you.",
+    kept: "Deleted when you remove the key or delete your account.",
   },
   {
     data: "Questions to the assistant and product details",
@@ -127,6 +139,16 @@ const SECTIONS: LegalSection[] = [
             what it does), and the text of the guide are sent to an AI provider to produce the answer.
           </li>
           <li>
+            <strong className="font-medium text-ink">Credit records.</strong> Each credit grant, hold, charge and refund on your account, with the action it was for (for example, the guide a question was about) and the time. Every
+            account gets its sign-up credits once, and only one account per network per day: the sign-up credit record stores the same hashed network identifier described under usage records, so we can check this without keeping your IP
+            address.
+          </li>
+          <li>
+            <strong className="font-medium text-ink">Your API keys.</strong> If you add an OpenAI, Anthropic, Gemini, OpenRouter or Groq key on your account page, we test it once with a read-only request to that provider, then store it
+            encrypted with AES-256-GCM, along with its last 4 characters, whether the test passed, and when. The key is decrypted only on our server, only to make the AI requests you trigger, and is never sent back to your browser or written to
+            logs.
+          </li>
+          <li>
             <strong className="font-medium text-ink">Usage records.</strong> For each question and each research request we save: the first 200 characters of your latest question (or the app name or website you asked us to research), the guide it
             was about, the cost, the status, the time, and a hashed network identifier. The hashed identifier is a salted SHA-256 hash of your IP address (for IPv6, of its /64 network), shortened to 32 characters. We do not store your raw IP
             address in these records, and the hash cannot be turned back into it without a secret that only the server holds.
@@ -163,6 +185,7 @@ const SECTIONS: LegalSection[] = [
         <p>We use personal data only to:</p>
         <List>
           <li>sign you in and keep you signed in;</li>
+          <li>keep your credit balance, and give the free sign-up credits only once per network per day;</li>
           <li>answer your questions and run the research you ask for;</li>
           <li>send you sign-in codes by email, and tell you about material changes to this policy;</li>
           <li>keep the service safe and within budget, using rate limits and spending limits;</li>
@@ -226,6 +249,10 @@ const SECTIONS: LegalSection[] = [
         <p>
           Groq processes the prompt to return an answer, under <Ext href={LINKS.groqData}>Groq’s API data terms</Ext> and <Ext href={LINKS.groq}>privacy policy</Ext>.
         </p>
+        <p>
+          If you add your own OpenAI or Groq key, the AI requests you trigger are sent to that provider on your key instead of ours, under your own agreement with that provider. Keys for Anthropic, Gemini and OpenRouter are stored and tested
+          but not used for requests yet.
+        </p>
         <p>The research agent also reads public documentation through Firecrawl. It sends Firecrawl search terms built from the app name you entered, not your personal details.</p>
       </>
     ),
@@ -276,6 +303,7 @@ const SECTIONS: LegalSection[] = [
         <List>
           <li>All traffic to the site and between our servers and providers is encrypted in transit (HTTPS).</li>
           <li>Tokens from Google and GitHub are encrypted before they are stored.</li>
+          <li>API keys you add are encrypted with AES-256-GCM before they are stored, each with its own random IV and bound to your account, and are never returned to the browser.</li>
           <li>Email sign-in codes are stored only as hashes, work once, expire after 10 minutes, and allow at most 5 guesses.</li>
           <li>IP addresses in usage records are stored only as salted hashes.</li>
           <li>The running app connects to the database with a restricted role that can reach only the tables it needs, with no permission to drop or alter them.</li>
@@ -292,9 +320,10 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          To delete your account, email <Mail /> from the address on your account and ask us to delete it. We may ask you to confirm before we act. We will complete the deletion within 30 days and tell you when it is done.
+          To delete your account, sign in, open your account page and choose <strong className="font-medium text-ink">Delete my account</strong>. It is deleted straight away. You can also email <Mail /> from the address on your account and
+          ask us to delete it; we may ask you to confirm before we act, and we will complete the deletion within 30 days and tell you when it is done.
         </p>
-        <p>Deleting your account removes your account details, your linked Google or GitHub accounts and their tokens, your sessions, and any pending email codes.</p>
+        <p>Deleting your account removes your account details, your linked Google or GitHub accounts and their tokens, your sessions, your credit records, and any API keys you saved. Pending email codes expire within 10 minutes.</p>
         <p>What may remain:</p>
         <List>
           <li>

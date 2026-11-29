@@ -17,9 +17,13 @@ npm run db:migrate-auth
 ```
 
 This applies every file in `migrations/` in order: `0001_better_auth.sql` (tables `user`,
-`session`, `account`, `verification`) and `0002_auth_rate_limit.sql` (`rateLimit`, so sign-in rate
-limits hold across serverless instances), plus the grants `app_runtime` needs. Every file is safe to
-re-run.
+`session`, `account`, `verification`), `0002_auth_rate_limit.sql` (`rateLimit`, so sign-in rate
+limits hold across serverless instances), `0003_credits.sql` (the credit ledger) and
+`0004_api_keys.sql` (saved API keys `user_api_key`, the per-user key test limit
+`user_api_key_attempt`, the `network_hash` column on `credit_ledger` for one sign-up grant per network
+per day, and `delete` on `user` for self-serve account deletion), plus the grants `app_runtime`
+needs. Every file is safe to re-run. Apply 0004 before deploying code that includes it: the sign-up
+grant writes `network_hash`.
 Preview branches of the database need it too if previews should sign in.
 
 `scripts/create-runtime-role.ts` grants the same rights, so re-running `npm run create-runtime-role`
@@ -84,6 +88,7 @@ previews should sign in, with `BETTER_AUTH_URL` set to that preview's URL):
 | `GOOGLE_CLIENT_SECRET` | from step 2 |
 | `GITHUB_CLIENT_ID` | from step 3 (production app) |
 | `GITHUB_CLIENT_SECRET` | from step 3 (production app) |
+| `KEY_VAULT_KEY` | Optional. 32 random bytes, base64: `openssl rand -base64 32`. Encrypts the API keys people save on `/account` (AES-256-GCM). Without it, saving your own key is unavailable and nothing else changes. Rotating it makes every stored key unreadable: people have to save their keys again |
 
 The database connection is the one the app already uses (`APP_DATABASE_URL`, falling back to
 `DATABASE_URL`). Sign-in is off unless both a database URL and `BETTER_AUTH_SECRET` are set.
@@ -108,4 +113,7 @@ Redeploy after adding them.
 - Provider tokens in `account` are encrypted at rest (`encryptOAuthTokens`, keyed off
   `BETTER_AUTH_SECRET`) and only grant basic profile and email access anyway.
 - The CSP allows avatars from `lh3.googleusercontent.com` and `avatars.githubusercontent.com` only.
-- Credits ("Signing up gives you 5 agent credits") are copy only in this slice.
+- Credits: 5 on sign-up, once per account and once per network per day (`src/lib/credits.ts`).
+  Every AI action costs credits, or 0 on the user's own verified OpenAI or Groq key.
+- Account deletion on `/account` deletes the `user` row; sessions, accounts, ledger rows and saved
+  keys cascade. It needs migration 0004 (or a re-run of `npm run create-runtime-role`) for the grant.

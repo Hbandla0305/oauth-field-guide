@@ -7,6 +7,8 @@ import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { emailConfigured, sendEmail, signInCodeEmail } from "./email";
 import { grantSignup } from "./credits";
+import { hashIp } from "./db";
+import { clientIp } from "./generation";
 import { headers } from "next/headers";
 import { SITE_URL } from "./site";
 
@@ -63,6 +65,18 @@ function socialProviders(): NonNullable<BetterAuthOptions["socialProviders"]> {
   };
 }
 
+// The hashed network identifier of a sign-up (hashIp in ./db: salted SHA-256, IPv6 per /64), or
+// null when the IP is unknown, in which case the grant is given since there is nothing to compare.
+function networkOf(h: Headers | undefined): string | null {
+  if (!h) return null;
+  try {
+    const ip = clientIp(h);
+    return ip === "unknown" ? null : hashIp(ip);
+  } catch {
+    return null;
+  }
+}
+
 function build() {
   const url = dbUrl();
   if (!url) throw new Error("DATABASE_URL is not set");
@@ -73,14 +87,17 @@ function build() {
     // No passwords are ever stored: social sign-in, or a one-time code by email.
     emailAndPassword: { enabled: false },
     socialProviders: socialProviders(),
-    // Sign-up grants the starting credits (once per account: the ledger's unique index makes a
-    // repeat a no-op). A failure is logged and never blocks sign-up.
+    // Sign-up grants the starting credits, once per account (the ledger's unique index makes a
+    // repeat a no-op) and once per network per day (grantSignup in ./credits). Better Auth 1.7 passes
+    // the endpoint context to this hook, so the headers of the request that created the user (the
+    // OAuth callback, or the email-code sign-in) are here. The IP is hashed at once, exactly as for
+    // the abuse limits, and never stored raw. A failure is logged and never blocks sign-up.
     databaseHooks: {
       user: {
         create: {
-          after: async (user) => {
+          after: async (user, context) => {
             try {
-              await grantSignup(user.id);
+              await grantSignup(user.id, networkOf(context?.headers ?? context?.request?.headers));
             } catch (e) {
               console.error("signup credit grant failed", { userId: user.id, error: e instanceof Error ? e.message : e });
             }

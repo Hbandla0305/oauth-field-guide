@@ -13,7 +13,8 @@ export async function POST(req: NextRequest) {
   const refused = crossSiteRefusal(req);
   if (refused) return refused;
   const body = await req.json().catch(() => null);
-  // With sign-in set up, new research needs an account and 3 credits; an existing guide stays free
+  // With sign-in set up, new research needs an account and 3 credits (0 on the user's own verified
+  // OpenAI or Groq key, see startGeneration); an existing guide stays free
   // for everyone. Without it, nothing changes (anonymous, per-IP limits).
   const account = accountsLive() ? { userId: (await getSession())?.user.id ?? null } : undefined;
   const start = await startGeneration(body?.app, clientIp(req.headers), account);

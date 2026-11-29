@@ -1,28 +1,30 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { CopyBox } from "@/components/copy-box";
 import { PageTour } from "@/components/page-tour";
+import { TextReveal } from "@/components/ui/text-reveal";
+import { CopyButton } from "@/components/ui/copy-button";
+import { ClientSwitcher, type ClientPanel } from "@/components/use/client-switcher";
+import { Code, Command, Machine, Panel, Steps, link } from "@/components/use/parts";
 import { TOURS } from "@/lib/tours";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Use it anywhere",
-  description: "Use OAuth Pilot on the web, in Slack, and inside Claude, Claude Code, Cursor and other MCP clients, with ready-to-copy prompts.",
+  title: "Use it in your editor",
+  description: "Connect OAuth Pilot to Claude, Claude Code, Cursor, VS Code or any MCP client, or install it in Slack. Setup steps, commands and prompts ready to copy.",
+  alternates: { canonical: "/use" },
 };
 
 const SITE = SITE_URL;
 const MCP_URL = `${SITE}/api/mcp`;
+// The same name the MCP server reports (serverInfo.name) and the home page uses.
+const NAME = "oauth-pilot";
 
-const SECTIONS = [
-  ["web", "Website"],
-  ["claude", "Claude"],
-  ["claude-code", "Claude Code"],
-  ["editors", "Cursor, VS Code & other assistants"],
-  ["slack", "Slack"],
-  ["prompts", "Prompts to try"],
-] as const;
+const CLAUDE_CODE = `claude mcp add --transport http ${NAME} ${MCP_URL}`;
+const CURSOR = JSON.stringify({ mcpServers: { [NAME]: { url: MCP_URL } } }, null, 2);
+const VSCODE = JSON.stringify({ servers: { [NAME]: { type: "http", url: MCP_URL } } }, null, 2);
 
-// Paste into Slack's "Create an app → From a manifest".
+// Paste into Slack's "Create an app, From a manifest".
 const SLACK_MANIFEST = {
   display_information: {
     name: "OAuth Pilot",
@@ -59,6 +61,13 @@ const SLACK_EXAMPLES = [
   "@OAuth Pilot do I need admin consent for Microsoft Outlook?",
 ];
 
+// The three tools the MCP server lists (src/app/api/mcp/route.ts).
+const TOOLS: [name: string, does: string][] = [
+  ["search_guides", "Finds guides by app name or category, with the difficulty and both timelines."],
+  ["get_guide", "Returns one app's guide, or just the section you need."],
+  ["generate_guide", "Researches an app that isn't in the library. The guide is ready in about 1-3 minutes."],
+];
+
 const PROMPTS: { title: string; prompt: string }[] = [
   { title: "Compare apps before you commit", prompt: "Using OAuth Pilot, compare Gmail, Slack and HubSpot: which will take longest before any user can connect my agent, what are we waiting on for each, and what does it cost?" },
   { title: "Choose the right permissions", prompt: "Using OAuth Pilot, my agent needs to read and draft emails in Gmail. Which scopes do I need, which review tier does each trigger, and is there a lower tier that still works?" },
@@ -69,189 +78,347 @@ const PROMPTS: { title: string; prompt: string }[] = [
   { title: "Plan a launch", prompt: "Using OAuth Pilot, I'm launching an agent in 6 weeks that connects to Salesforce, Zoom and Microsoft Outlook. Which applications or reviews do I need to start this week to make that date?" },
 ];
 
+const B = ({ children }: { children: ReactNode }) => <strong className="font-medium text-ink">{children}</strong>;
+
+const WEB_STEPS = [
+  <>
+    Search for an app on the{" "}
+    <Link href="/" className={link}>
+      home page
+    </Link>
+    , or filter by difficulty. The list starts with the most popular apps.
+  </>,
+  <>Open a guide. The top card answers the two questions that matter: how long until it works for you, and how long until any user can connect. Hover or tap the question mark to see how each estimate was made.</>,
+  <>
+    Work through the steps and tick them off as you go. On steps marked <span className="rounded-[4px] bg-cool-soft px-1.5 py-0.5 text-sm font-medium text-cool">AI can help</span>, use <B>Copy prompt</B> and paste it into your AI assistant.
+  </>,
+  <>
+    Stuck? Paste the error into <B>Troubleshoot</B>, or use <B>Ask about this guide</B>. Chat answers only from that guide and cites its sources.
+  </>,
+  <>
+    App not in the library? Type its name or website and press <B>Get the guide</B>. An agent researches it live in about two minutes and saves it for everyone.
+  </>,
+  <>
+    Share it with <B>Copy link</B>, <B>Copy as Markdown</B> for a ticket or doc, or <B>Download .md</B>.
+  </>,
+];
+
+// Old section links (/use#claude, /use#editors) still open the matching client.
+const ALIASES: Record<string, string> = { editors: "cursor", "claude-desktop": "claude", "vs-code": "vscode", mcp: "other" };
+
+const CLIENTS: ClientPanel[] = [
+  {
+    id: "claude-code",
+    label: "Claude Code",
+    panel: (
+      <Panel
+        title="Claude Code"
+        intro="Add the server once, and Claude Code can check OAuth requirements while it writes your integration."
+        steps={
+          <Steps
+            items={[
+              <>
+                Run the command in your terminal. Add <Code>--scope user</Code> to make it available in every project.
+              </>,
+              <>
+                Start Claude Code and run <Code>/mcp</Code> to confirm <Code>{NAME}</Code> is connected.
+              </>,
+              <>Ask while you build: &ldquo;Before we add the Slack integration, check OAuth Pilot for what blocks an app that reads messages.&rdquo;</>,
+            ]}
+          />
+        }
+        aside={<Command label="In your terminal" text={CLAUDE_CODE} />}
+      />
+    ),
+  },
+  {
+    id: "cursor",
+    label: "Cursor",
+    panel: (
+      <Panel
+        title="Cursor"
+        intro="Cursor reads MCP servers from a JSON file, for all your projects or just one."
+        steps={
+          <Steps
+            items={[
+              <>
+                Open <Code>~/.cursor/mcp.json</Code> for all projects, or <Code>.cursor/mcp.json</Code> for one project.
+              </>,
+              <>Add the config and save. Then ask while you build; the prompts below are a good start.</>,
+            ]}
+          />
+        }
+        aside={<Command label="mcp.json" text={CURSOR} />}
+      />
+    ),
+  },
+  {
+    id: "vscode",
+    label: "VS Code",
+    panel: (
+      <Panel
+        title="VS Code"
+        intro="VS Code reads MCP servers from a JSON file in your project."
+        steps={
+          <Steps
+            items={[
+              <>
+                Open <Code>.vscode/mcp.json</Code> in your project.
+              </>,
+              <>Add the config and save. Then ask while you build; the prompts below are a good start.</>,
+            ]}
+          />
+        }
+        aside={<Command label=".vscode/mcp.json" text={VSCODE} />}
+      />
+    ),
+  },
+  {
+    id: "claude",
+    label: "Claude",
+    panel: (
+      <Panel
+        title="Claude on the web and desktop"
+        intro="Add OAuth Pilot as a custom connector. Claude can then look up guides, pull just the section you need, and research new apps while you chat."
+        steps={
+          <Steps
+            items={[
+              <>
+                In Claude, open <B>Settings</B>, then <B>Connectors</B>, and choose <B>Add custom connector</B>.
+              </>,
+              <>Name it OAuth Pilot and paste the URL. No sign-in is needed.</>,
+              <>In a new chat, enable the connector from the tools menu, then ask a question that names it, for example: &ldquo;Using OAuth Pilot, how long until users can connect Gmail?&rdquo;</>,
+            ]}
+          />
+        }
+        aside={
+          <>
+            <Command label="Connector URL" text={MCP_URL} copyLabel="Copy URL" />
+            <Machine>
+              Claude asks permission the first time it calls a tool. The three tools are <Code>search_guides</Code>, <Code>get_guide</Code> and <Code>generate_guide</Code>.
+            </Machine>
+            <p className="text-sm text-muted">Custom connectors depend on your Claude plan and your organisation&rsquo;s settings. If you don&rsquo;t see the option, ask your workspace admin.</p>
+          </>
+        }
+      />
+    ),
+  },
+  {
+    id: "other",
+    label: "Other clients",
+    panel: (
+      <Panel
+        title="Any other MCP client"
+        intro="Any assistant that supports remote MCP servers over HTTP works with the same URL, including ChatGPT (as a custom connector), Windsurf and Zed."
+        steps={
+          <Steps
+            items={[
+              <>Add a remote server with the URL and the Streamable HTTP transport.</>,
+              <>Ask a question that names OAuth Pilot, so the assistant picks the right tool.</>,
+            ]}
+          />
+        }
+        aside={
+          <>
+            <Command label="Server URL" text={MCP_URL} copyLabel="Copy URL" />
+            <Machine>The server is stateless, needs no authentication, and returns plain JSON-RPC responses.</Machine>
+          </>
+        }
+      />
+    ),
+  },
+  {
+    id: "slack",
+    label: "Slack",
+    panel: (
+      <Panel
+        title="Slack"
+        intro={
+          <div className="flex flex-col gap-4">
+            <p>
+              Ask from any channel: <Code>/oauth-guide gmail</Code> posts a card with the difficulty, both timelines, what you&rsquo;re waiting on and the cost. Mention the bot with a question and it answers in a thread from the matching guide, with sources.
+            </p>
+            <p className="text-sm text-muted">
+              The Slack app is built and tested with Slack-signed requests (signature checks, slash commands, the verdict card), but isn&rsquo;t installed in a public workspace yet. Install it in your own workspace with these steps, about 5 minutes once per workspace. It runs on
+              this deployment once the two Slack secrets are set.
+            </p>
+          </div>
+        }
+        steps={
+          <Steps
+            items={[
+              <>
+                Go to{" "}
+                <a href="https://api.slack.com/apps?new_app=1" className={`measured ${link}`} target="_blank" rel="noreferrer">
+                  api.slack.com/apps
+                </a>
+                , choose <B>Create New App</B>, then <B>From a manifest</B>, and pick your workspace.
+              </>,
+              <>Choose JSON, paste the manifest, and create the app. It asks for three permissions: read mentions, post messages, and add a slash command.</>,
+              <>
+                Under <B>Install App</B>, install it to your workspace and copy the <B>Bot User OAuth Token</B> (starts with <Code>xoxb-</Code>).
+              </>,
+              <>
+                Under <B>Basic Information</B>, copy the <B>Signing Secret</B>.
+              </>,
+              <>
+                Whoever runs this deployment adds both in Vercel (<B>Settings</B>, then <B>Environment Variables</B>, Production) as <Code>SLACK_BOT_TOKEN</Code> and <Code>SLACK_SIGNING_SECRET</Code>,
+                then redeploys.
+              </>,
+              <>
+                Back in Slack, under <B>Event Subscriptions</B>, check that the Request URL shows Verified. Invite the bot to a channel with <Code>/invite @OAuth Pilot</Code>.
+              </>,
+            ]}
+          />
+        }
+        aside={
+          <>
+            <Command label="App manifest (JSON)" text={JSON.stringify(SLACK_MANIFEST, null, 2)} copyLabel="Copy manifest" tall />
+            <div className="flex flex-col gap-2">
+              <p className="text-[0.9375rem] text-muted">Try these in a channel</p>
+              <ul className="divide-y divide-line rounded-[var(--radius-pill)] border border-line bg-paper">
+                {SLACK_EXAMPLES.map((e) => (
+                  <li key={e} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 pr-1.5 pl-5">
+                    <span className="measured min-w-0 text-sm">{e}</span>
+                    <CopyButton text={e} className="shrink-0" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Machine>
+              Library apps answer instantly. Researching a new app posts the guide in the channel when it&rsquo;s ready, about 1-3 minutes later.
+            </Machine>
+            <p className="text-sm text-muted">
+              This is an internal app for one workspace, so it isn&rsquo;t affected by the rate limits Slack applies to Marketplace-unlisted commercial apps. Our{" "}
+              <Link href="/guides/slack" className={link}>
+                Slack guide
+              </Link>{" "}
+              explains them.
+            </p>
+          </>
+        }
+      />
+    ),
+  },
+];
+
 export default function UsePage() {
   return (
-    <main className="mx-auto max-w-4xl px-4 pb-24 sm:px-6">
+    <main className="mx-auto max-w-[1360px] px-5 sm:px-8">
       <PageTour id="use" steps={TOURS.use} />
-      <div className="py-5">
-        <Link href="/" className="text-sm text-muted hover:text-ink">
-          ← All guides
-        </Link>
-      </div>
-      <h1 className="font-display text-4xl font-semibold tracking-tight">Use it anywhere</h1>
-      <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted">
-        The guides work on this site, in Slack, and as a tool any AI assistant that supports MCP can call while you build: Claude, ChatGPT, Cursor, VS Code, Windsurf and others. Same guides, same evidence labels, same agent for apps that aren&rsquo;t in the
-        library yet.
-      </p>
 
-      <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-2">
-        {SECTIONS.map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="rounded-full border border-line bg-surface px-3 py-1 text-sm hover:border-ink">
-            {label}
-          </a>
-        ))}
-      </nav>
-
-      <Section id="web" title="On the website">
-        <Steps
-          items={[
-            <>Search for an app on the <Link href="/" className="underline underline-offset-2">home page</Link>, or filter by difficulty. The list starts with the most popular apps.</>,
-            <>Open a guide. The top card answers the two questions that matter: how long until it works for you, and how long until any user can connect. Hover or tap the “?” to see how each estimate was made.</>,
-            <>Work through <strong>Steps involved</strong>: tick steps off as you go. On steps marked <em>AI can help</em>, use <strong>Copy prompt</strong> and paste it into your AI assistant.</>,
-            <>Stuck? Paste the error into <strong>Troubleshoot</strong>, or use <strong>Chat about this guide</strong>. Chat answers only from that guide and cites its sources.</>,
-            <>App not in the library? Type its name or website and press <strong>Get the guide</strong>. An agent researches it live in about two minutes and saves it for everyone.</>,
-            <>Share it: <strong>Copy link</strong>, <strong>Copy as Markdown</strong> for a ticket or doc, or <strong>Download .md</strong>.</>,
-          ]}
-        />
-      </Section>
-
-      <Section id="claude" title="In Claude (claude.ai and Claude Desktop)">
-        <p className="text-muted">Add OAuth Pilot as a custom connector. Claude can then look up guides, pull just the section you need, and research new apps while you chat.</p>
-        <Steps
-          items={[
-            <>In Claude, open <strong>Settings → Connectors</strong> and choose <strong>Add custom connector</strong>.</>,
-            <>Name it <strong>OAuth Pilot</strong> and paste this URL. No sign-in is needed.</>,
-          ]}
-        />
-        <CopyBox text={MCP_URL} label="Copy URL" />
-        <Steps
-          start={3}
-          items={[
-            <>In a new chat, enable the connector from the tools menu, then ask a question that names it, for example: <em>“Using OAuth Pilot, how long until users can connect Gmail?”</em></>,
-            <>Claude asks permission the first time it calls a tool. The three tools are <code>search_guides</code>, <code>get_guide</code> and <code>generate_guide</code>.</>,
-          ]}
-        />
-        <Note>Custom connectors depend on your Claude plan and your organisation&rsquo;s settings. If you don&rsquo;t see the option, ask your workspace admin.</Note>
-      </Section>
-
-      <Section id="claude-code" title="In Claude Code">
-        <p className="text-muted">Add the server once, and Claude Code can check OAuth requirements while it writes your integration.</p>
-        <CopyBox text={`claude mcp add --transport http oauth-guide ${MCP_URL}`} />
-        <Steps
-          items={[
-            <>Run the command above in your terminal. Add <code>--scope user</code> to make it available in every project.</>,
-            <>Start Claude Code and run <code>/mcp</code> to confirm <strong>oauth-guide</strong> is connected.</>,
-            <>Ask while you build: <em>“Before we add the Slack integration, check OAuth Pilot for what blocks an app that reads messages.”</em></>,
-          ]}
-        />
-      </Section>
-
-      <Section id="editors" title="In Cursor, VS Code and other AI assistants">
-        <p className="text-muted">
-          Any assistant that supports remote MCP servers over HTTP works with the same URL, including ChatGPT (as a custom connector), Windsurf and Zed. Setup for the most common ones:
-        </p>
-        <h3 className="mt-6 font-medium">Cursor</h3>
-        <p className="mt-1 text-sm text-muted">
-          Add to <code>~/.cursor/mcp.json</code> (all projects) or <code>.cursor/mcp.json</code> (one project):
-        </p>
-        <div className="mt-2">
-          <CopyBox text={JSON.stringify({ mcpServers: { "oauth-guide": { url: MCP_URL } } }, null, 2)} />
+      <section className="grid items-center gap-12 pt-14 pb-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:pt-20">
+        <div className="flex flex-col gap-6">
+          <TextReveal as="h1" text="Ask while you build" className="max-w-[12ch] text-[clamp(2.75rem,5.4vw,4.75rem)] leading-[1.03]" />
+          <p className="max-w-[44ch] text-xl leading-normal text-ink-2">
+            One URL connects the guides to Claude, Claude Code, Cursor, VS Code and any assistant that supports MCP. Slack works too.
+          </p>
+          <div className="mt-1 flex flex-wrap gap-3">
+            <a href="#setup" className="btn btn-primary">
+              Set up your client
+            </a>
+            <a href="#prompts" className="btn">
+              See prompts to try
+            </a>
+          </div>
+          <p className="text-sm text-muted">Same guides, same evidence labels, and the same agent for apps that aren&rsquo;t in the library yet.</p>
         </div>
-        <h3 className="mt-6 font-medium">VS Code</h3>
-        <p className="mt-1 text-sm text-muted">
-          Add to <code>.vscode/mcp.json</code> in your project:
-        </p>
-        <div className="mt-2">
-          <CopyBox text={JSON.stringify({ servers: { "oauth-guide": { type: "http", url: MCP_URL } } }, null, 2)} />
+
+        <div className="panels" aria-label="The MCP server">
+          <div className="flex flex-col gap-3 px-6 pt-6 pb-5">
+            <p className="text-[0.9375rem] text-muted">Server URL</p>
+            <div className="flex flex-col items-start gap-2 sm:flex-row">
+              <p className="measured w-full min-w-0 flex-1 rounded-[var(--radius-pill)] border border-line bg-paper px-5 py-3 text-[0.9375rem] leading-relaxed [overflow-wrap:anywhere]">{MCP_URL}</p>
+              <CopyButton text={MCP_URL} label="Copy URL" className="shrink-0" />
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 px-6 py-5 text-[0.9375rem]">
+            <div>
+              <dt className="text-muted">Transport</dt>
+              <dd className="mt-1 text-ink-2">Streamable HTTP</dd>
+            </div>
+            <div>
+              <dt className="text-muted">Sign-in</dt>
+              <dd className="mt-1 text-ink-2">None needed</dd>
+            </div>
+            <div>
+              <dt className="text-muted">Reading guides</dt>
+              <dd className="mt-1 text-ink-2">Free, unlimited</dd>
+            </div>
+          </dl>
+          <div className="px-6 py-5">
+            <p className="text-[0.9375rem] text-muted">Tools your assistant can call</p>
+            <ul className="mt-3 flex flex-col gap-3">
+              {TOOLS.map(([name, does]) => (
+                <li key={name} className="grid gap-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+                  <span className="measured text-cool">{name}</span>
+                  <span className="text-ink-2">{does}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-        <h3 className="mt-6 font-medium">Anything else</h3>
-        <p className="mt-1 text-sm text-muted">
-          Use the URL above with the Streamable HTTP transport. The server is stateless, needs no authentication, and returns plain JSON-RPC responses.
-        </p>
-      </Section>
+      </section>
 
-      <Section id="slack" title="In Slack">
-        <p className="text-muted">
-          Ask from any channel: <code>/oauth-guide gmail</code> posts a card with the difficulty, both timelines, what you&rsquo;re waiting on and the cost. Mention the bot with a question and
-          it answers in a thread from the matching guide, with sources.
-        </p>
-        <Note>
-          <strong>Status:</strong> the Slack app is built and tested with Slack-signed requests (signature checks, slash commands, the verdict card), but isn&rsquo;t installed
-          in a public workspace yet. Install it in your own workspace with the steps below; it runs on this deployment once the two Slack secrets are set.
-        </Note>
-        <h3 className="mt-6 font-medium">Set it up (about 5 minutes, once per workspace)</h3>
-        <Steps
-          items={[
-            <>
-              Go to <a href="https://api.slack.com/apps?new_app=1" className="underline underline-offset-2" target="_blank" rel="noreferrer">api.slack.com/apps</a>, choose <strong>Create New App → From a manifest</strong>, and pick your workspace.
-            </>,
-            <>Choose JSON, paste the manifest below, and create the app. It asks for three permissions: read mentions, post messages, and add a slash command.</>,
-          ]}
-        />
-        <CopyBox text={JSON.stringify(SLACK_MANIFEST, null, 2)} label="Copy manifest" />
-        <Steps
-          start={3}
-          items={[
-            <>Under <strong>Install App</strong>, install it to your workspace and copy the <strong>Bot User OAuth Token</strong> (starts with <code>xoxb-</code>).</>,
-            <>Under <strong>Basic Information</strong>, copy the <strong>Signing Secret</strong>.</>,
-            <>
-              Whoever runs this deployment adds both in Vercel (<strong>Settings → Environment Variables</strong>, Production) as <code>SLACK_BOT_TOKEN</code> and <code>SLACK_SIGNING_SECRET</code>, then
-              redeploys.
-            </>,
-            <>
-              Back in Slack, under <strong>Event Subscriptions</strong>, check that the Request URL shows <em>Verified</em>. Invite the bot to a channel with <code>/invite @OAuth Pilot</code>.
-            </>,
-          ]}
-        />
-        <h3 className="mt-6 font-medium">Try these</h3>
-        <ul className="mt-2 space-y-2">
-          {SLACK_EXAMPLES.map((e) => (
-            <li key={e}>
-              <CopyBox text={e} />
-            </li>
-          ))}
-        </ul>
-        <Note>
-          Library apps answer instantly. Researching a new app posts the guide in the channel when it&rsquo;s ready, about 1-3 minutes later. This is an internal app for one
-          workspace, so it isn&rsquo;t affected by the rate limits Slack applies to Marketplace-unlisted commercial apps (see our <Link href="/guides/slack" className="underline underline-offset-2">Slack guide</Link>).
-        </Note>
-      </Section>
+      <section id="setup" aria-labelledby="setup-title" className="scroll-mt-6 pb-32">
+        <div className="flex max-w-[720px] flex-col gap-4">
+          <h2 id="setup-title" className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]">
+            Set up where you work
+          </h2>
+          <p className="max-w-[60ch] text-muted">Pick your client. Every one uses the same server, so you can add it to several.</p>
+        </div>
+        <div className="mt-10">
+          <ClientSwitcher clients={CLIENTS} aliases={ALIASES} sectionId="setup" />
+        </div>
+      </section>
 
-      <Section id="prompts" title="Prompts to try">
-        <p className="text-muted">Work in Claude, Claude Code, Cursor or any connected assistant. Naming “OAuth Pilot” helps the assistant pick the right tool. In Slack, put the question after <code>@OAuth Pilot</code>.</p>
-        <ul className="mt-4 space-y-4">
+      <section id="prompts" aria-labelledby="prompts-title" className="scroll-mt-6 pb-32">
+        <div className="flex max-w-[720px] flex-col gap-4">
+          <h2 id="prompts-title" className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]">
+            Prompts to try
+          </h2>
+          <p className="max-w-[60ch] text-muted">
+            Work in Claude, Claude Code, Cursor or any connected assistant. Naming OAuth Pilot helps the assistant pick the right tool. In Slack, put the question after <Code>@OAuth Pilot</Code>.
+          </p>
+        </div>
+        <ul className="panels mt-10">
           {PROMPTS.map((p) => (
-            <li key={p.title}>
-              <p className="mb-1.5 text-sm font-medium">{p.title}</p>
-              <CopyBox text={p.prompt} mono={false} />
+            <li key={p.title} className="grid gap-4 px-6 py-5 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto] md:items-start md:gap-8">
+              <p className="font-medium">{p.title}</p>
+              <p className="max-w-[72ch] leading-relaxed text-ink-2">{p.prompt}</p>
+              <CopyButton text={p.prompt} className="self-start" />
             </li>
           ))}
         </ul>
-      </Section>
+      </section>
 
-      <Section id="limits" title="Limits">
-        <ul className="list-disc space-y-1.5 pl-5 text-muted">
+      <section id="web" aria-labelledby="web-title" className="scroll-mt-6 pb-32">
+        <div className="flex max-w-[720px] flex-col gap-4">
+          <h2 id="web-title" className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]">
+            Or use the website
+          </h2>
+          <p className="max-w-[60ch] text-muted">Everything above also works here, no setup needed.</p>
+        </div>
+        <ol className="panels mt-10 sm:grid-cols-2 lg:grid-cols-3">
+          {WEB_STEPS.map((s, i) => (
+            <li key={i} className="flex flex-col gap-3 p-6">
+              <span className="measured text-muted">{i + 1}</span>
+              <span className="leading-relaxed text-ink-2">{s}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="limits" aria-labelledby="limits-title" className="grid scroll-mt-6 gap-8 border-t border-line pt-16 pb-32 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+        <h2 id="limits-title" className="text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[1.06]">
+          Limits
+        </h2>
+        <ul className="flex flex-col gap-3 text-ink-2">
           <li>Looking up and reading guides is free and unlimited.</li>
           <li>Researching a new app is limited to a few per hour per network and a daily cap, because it calls paid AI and search services.</li>
           <li>New guides are agent-written and labelled that way. Check the evidence labels before relying on a claim.</li>
         </ul>
-      </Section>
+      </section>
     </main>
   );
-}
-
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="mt-14 scroll-mt-6">
-      <h2 className="font-display text-2xl font-semibold tracking-tight">{title}</h2>
-      <div className="mt-3 space-y-4">{children}</div>
-    </section>
-  );
-}
-
-function Steps({ items, start = 1 }: { items: React.ReactNode[]; start?: number }) {
-  return (
-    <ol className="space-y-3">
-      {items.map((item, i) => (
-        <li key={i} className="grid grid-cols-[1.75rem_1fr] gap-2">
-          <span className="font-display font-semibold text-muted">{start + i}</span>
-          <span className="leading-relaxed">{item}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function Note({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-lg bg-faint px-4 py-3 text-sm text-muted">{children}</p>;
 }

@@ -15,6 +15,8 @@ const NOISE = /(^|\.)(youtube\.com|youtu\.be|capterra\.com|g2\.com|trustradius\.
 
 // Third-party pages are only read from well-known documentation and Q&A sites, so anyone can't
 // get a page into the agent's reading list just by mentioning a provider and "OAuth".
+// Reading is not linking: a guide only links to hosts allowed by ./links (no github.com repos outside
+// the provider's org, no Stack Overflow).
 export const TRUSTED_THIRD_PARTY = /(^|\.)(learn\.microsoft\.com|docs\.github\.com|github\.com|stackoverflow\.com|developers\.google\.com|support\.google\.com|nango\.dev|developer\.nylas\.com|docs\.merge\.dev|developer\.mozilla\.org|oauth\.net)$/;
 
 export function firecrawlConfigured(): boolean {

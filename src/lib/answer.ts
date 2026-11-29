@@ -5,6 +5,7 @@ import { LIMITS, costOf, generationEnabled } from "./agent/config";
 import { CHAT_INSTRUCTIONS } from "./agent/prompts";
 import { reserveChat, settleRun } from "./db";
 import { guideContext } from "./guide-text";
+import { contextMessage } from "./chat-safety";
 import type { Guide } from "./guide-schema";
 
 export async function answerFromGuide(guide: Guide, question: string, ipHash: string): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
@@ -22,8 +23,9 @@ export async function answerFromGuide(guide: Guide, question: string, ipHash: st
         client(r.provider).responses.create(
           {
             model: r.model,
-            instructions: `${CHAT_INSTRUCTIONS}\n\n${guideContext(guide)}`,
-            input: [{ role: "user", content: q }],
+            // The guide is data in a user-role message, never part of the instructions.
+            instructions: CHAT_INSTRUCTIONS,
+            input: [contextMessage(guideContext(guide), null), { role: "user", content: q }],
             reasoning: { effort: "minimal" },
             max_output_tokens: LIMITS.chat.maxOutputTokens,
             store: false,
@@ -34,12 +36,12 @@ export async function answerFromGuide(guide: Guide, question: string, ipHash: st
       { signal, ok: (x) => Boolean(x.output_text?.trim()), label: "answer" },
     );
     usd = costOf(route.model, res.usage);
-    await settleRun(reservation.runId, usd, "answered", guide.app.slug);
+    await settleRun(reservation.runId, usd, "answered", guide.app.slug).catch((e) => console.error("answer settle failed", e instanceof Error ? e.message : e));
     return { ok: true, text: res.output_text.replace(/\s*—\s*/g, ", ") };
   } catch (err) {
     console.error("answer failed", err instanceof Error ? err.message : err);
     // Only a timeout can hide spend we never saw; otherwise charge what was used.
-        await settleRun(reservation.runId, err instanceof Error && err.name === "AbortError" ? Math.max(usd, LIMITS.chat.reservePerMessageUsd) : Math.max(usd, 0.001), "failed", guide.app.slug).catch(() => {});
+    await settleRun(reservation.runId, err instanceof Error && err.name === "AbortError" ? Math.max(usd, LIMITS.chat.reservePerMessageUsd) : Math.max(usd, 0.001), "failed", guide.app.slug).catch(() => {});
     return { ok: false, error: "That answer failed. Try again in a minute, or open the guide." };
   }
 }

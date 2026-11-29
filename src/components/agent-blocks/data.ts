@@ -83,7 +83,7 @@ export const SHIPPED: Tool[] = [
     label: "Our AI or your key",
     short: "Our AI or your key",
     doing: "choosing a model",
-    caption: "Runs on our AI with credits, or on your own OpenAI or Groq key for no credits at all.",
+    caption: "Runs on our AI with credits, or on your own OpenAI, Claude or Groq key for no credits at all.",
   },
 ];
 

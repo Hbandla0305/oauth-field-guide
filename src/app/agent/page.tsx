@@ -147,7 +147,7 @@ export default function AgentPage() {
             Runs on our AI or your key
           </h2>
           <p className="max-w-[60ch] text-muted">
-            Sign up and you get {creditLabel(SIGNUP_CREDITS)}. Each action has a fixed price, shown before it runs. Add your own OpenAI or Groq key and every action costs {creditLabel(BYOK_PRICE)}.
+            Sign up and you get {creditLabel(SIGNUP_CREDITS)}. Each action has a fixed price, shown before it runs. Add your own OpenAI, Claude or Groq key and every action costs {creditLabel(BYOK_PRICE)}.
           </p>
         </div>
         <div className="panels mt-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">

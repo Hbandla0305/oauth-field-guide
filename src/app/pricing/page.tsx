@@ -9,7 +9,7 @@ import { SIGNUP_CREDITS } from "@/lib/credits";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: `Guides are free. AI actions run on ${SIGNUP_CREDITS} free credits, on your own OpenAI or Groq key, or on a $${PROJECT_PASS_USD} Project pass per provider approval. Credit packs from $5, never expiring.`,
+  description: `Guides are free. AI actions run on ${SIGNUP_CREDITS} free credits, on your own OpenAI, Claude or Groq key, or on a $${PROJECT_PASS_USD} Project pass per provider approval. Credit packs from $5, never expiring.`,
   alternates: { canonical: "/pricing" },
   robots: { index: true, follow: true },
 };
@@ -22,7 +22,7 @@ export default function PricingPage() {
       <main className="mx-auto max-w-[1360px] px-5 sm:px-8">
         <section className="flex flex-col gap-6 pt-14 pb-16 lg:pt-20">
           <h1 className="max-w-[18ch] text-[clamp(2.5rem,5vw,4.25rem)] leading-[1.04]">Pay for the AI, not the guides</h1>
-          <p className="max-w-[56ch] text-xl leading-normal text-ink-2">Guides are free for everyone, with no account. AI actions run on free credits, on your own OpenAI or Groq key, or on a Project pass.</p>
+          <p className="max-w-[56ch] text-xl leading-normal text-ink-2">Guides are free for everyone, with no account. AI actions run on free credits, on your own OpenAI, Claude or Groq key, or on a Project pass.</p>
           <div className="flex flex-wrap gap-3">
             <Link href="/signin?next=/pricing" className="btn btn-primary">
               Sign in to get {SIGNUP_CREDITS} credits
@@ -53,7 +53,7 @@ export default function PricingPage() {
 
         <section aria-labelledby="credits-title" data-reveal className="pb-24">
           <SectionHead id="credits-title" title="What a credit buys">
-            Each AI action has a fixed price in credits, shown before it runs. With your own OpenAI or Groq key the same actions cost nothing.
+            Each AI action has a fixed price in credits, shown before it runs. With your own OpenAI, Claude or Groq key the same actions cost nothing.
           </SectionHead>
           <div className="mt-8">
             <CreditTable prices={CREDIT_PRICES} />

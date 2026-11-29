@@ -19,6 +19,7 @@ const LINKS = {
   openai: "https://openai.com/policies/privacy-policy/",
   openaiData: "https://platform.openai.com/docs/guides/your-data",
   groq: "https://groq.com/privacy-policy",
+  anthropic: "https://www.anthropic.com/legal/privacy",
   groqData: "https://console.groq.com/docs/your-data",
   firecrawl: "https://www.firecrawl.dev/privacy-policy",
   resend: "https://resend.com/legal/privacy-policy",
@@ -81,7 +82,7 @@ const ROWS: DataRow[] = [
   {
     data: "Questions to the assistant and product details",
     why: "To answer your question, draft text for you, or build a review pack.",
-    where: "Sent to OpenAI or Groq to produce the answer. We keep a short usage record (see the next row), not the conversation.",
+    where: "Sent to OpenAI or Groq (or Anthropic, if you add your own Claude key) to produce the answer. We keep a short usage record (see the next row), not the conversation.",
     kept: "The conversation is not stored by us. It stays in the open page until you close or reload it.",
   },
   {
@@ -256,7 +257,7 @@ const SECTIONS: LegalSection[] = [
           Groq processes the prompt to return an answer, under <Ext href={LINKS.groqData}>Groq’s API data terms</Ext> and <Ext href={LINKS.groq}>privacy policy</Ext>.
         </p>
         <p>
-          If you add your own OpenAI or Groq key, the AI requests you trigger are sent to that provider on your key instead of ours, under your own agreement with that provider. Keys for Anthropic, Gemini and OpenRouter are stored and tested
+          If you add your own OpenAI, Anthropic (Claude) or Groq key, the AI requests you trigger are sent to that provider on your key instead of ours, under your own agreement with that provider. Keys for Gemini and OpenRouter are stored and tested
           but not used for requests yet.
         </p>
         <p>The research agent also reads public documentation through Firecrawl. It sends Firecrawl search terms built from the app name you entered, not your personal details.</p>
@@ -281,6 +282,9 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             <strong className="font-medium text-ink">Groq</strong>, AI answers and research. <Ext href={LINKS.groq}>Privacy policy</Ext>
+          </li>
+          <li>
+            <strong className="font-medium text-ink">Anthropic</strong>, AI answers and research, only when you add your own Claude key. <Ext href={LINKS.anthropic}>Privacy policy</Ext>
           </li>
           <li>
             <strong className="font-medium text-ink">Firecrawl</strong>, reading public documentation for the research agent. <Ext href={LINKS.firecrawl}>Privacy policy</Ext>

@@ -185,7 +185,7 @@ function CostTile({ prices }: { prices: BentoPrices }) {
       bind={bind}
       className="lg:col-span-7"
       title="Runs on credits, or on your own key"
-      body={`Sign in for ${prices.signup} free credits. Add an OpenAI or Groq key and every action runs on it, free here.`}
+      body={`Sign in for ${prices.signup} free credits. Add an OpenAI, Claude or Groq key and every action runs on it, free here.`}
     >
       <div className="grid gap-6 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] sm:items-center">
         <div className="flex flex-col gap-3">

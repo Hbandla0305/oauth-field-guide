@@ -7,7 +7,7 @@
 //   hold   (-price, at the start; refused if the balance can't cover it)
 //   settle (0, the hold already was the price) on success, or
 //   refund (+price) on failure.
-// A user with a verified OpenAI or Groq key of their own (./key-vault) pays nothing: the routes skip
+// A user with a verified OpenAI, Claude or Groq key of their own (./key-vault) pays nothing: the routes skip
 // the hold entirely and write no ledger row (the ledger counts credits; the usage itself is still in
 // the runs table, at $0 of our spend).
 //

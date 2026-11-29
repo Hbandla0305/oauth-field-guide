@@ -158,7 +158,7 @@ export default function Home() {
             <h2 id="price-title" className={H2}>
               Guides are free. AI is cheap.
             </h2>
-            <p className="max-w-[60ch] text-muted">Pay only when the AI runs on our provider, or bring your own OpenAI or Groq key and pay nothing.</p>
+            <p className="max-w-[60ch] text-muted">Pay only when the AI runs on our provider, or bring your own OpenAI, Claude or Groq key and pay nothing.</p>
           </div>
           <Link href="/pricing" className="text-[0.9375rem] underline decoration-line-2 underline-offset-4 hover:text-person">
             Full pricing and credit packs

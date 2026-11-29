@@ -33,9 +33,9 @@ export const PLANS: Plan[] = [
     unit: "0 credits per AI action",
     cadence: "Free, once a test call passes",
     billing: "free",
-    ai: "OpenAI or Groq today. Runs on your key; you pay your provider directly.",
-    summary: "Add an OpenAI or Groq key and AI actions stop costing credits. Anthropic, Gemini and OpenRouter keys are coming soon for running the agent.",
-    includes: ["OpenAI and Groq today", "Anthropic, Gemini, OpenRouter coming soon", "One test call before the key is used", "Remove the key any time"],
+    ai: "OpenAI, Claude or Groq today. Runs on your key; you pay your provider directly.",
+    summary: "Add an OpenAI, Anthropic (Claude) or Groq key and AI actions stop costing credits. Gemini and OpenRouter keys are coming soon for running the agent.",
+    includes: ["OpenAI, Claude and Groq today", "Gemini and OpenRouter coming soon", "One test call before the key is used", "Remove the key any time"],
     action: { kind: "link", label: "Add your API key", href: "/account" },
   },
   {

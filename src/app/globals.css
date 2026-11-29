@@ -216,6 +216,91 @@ h1, h2, h3 {
   to { background-position: -100% 0; }
 }
 
+/* ---- Alive layer (additions only). Transform and opacity only; reduced motion turns it all off. ---- */
+
+/* Route change: a short fade and lift. Fill is backwards-only, so no transform is left on the page
+   afterwards (a leftover transform would re-anchor fixed and sticky children). */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.page-enter { animation: page-in 320ms var(--ease-out-expo) backwards; }
+
+/* Section reveals. Content is visible by default; it is only hidden under .js, which a pre-paint
+   script sets and removes again if the observer never starts. */
+[data-reveal], [data-reveal-item] {
+  transition: opacity 520ms var(--ease-out-expo), transform 520ms var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal]:not(.is-in),
+  .js [data-reveal]:not(.is-in) [data-reveal-item] {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  /* Hero bars start at zero and grow the first time the hero is seen. */
+  .js [data-bars]:not([data-grown]) > [data-bar] { transform: scaleX(0) !important; }
+}
+
+/* The hero's cycle timer: a hairline that fills while a provider is on show. */
+@keyframes cycle {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Provider marquee: a duplicated track moved by half its width, so the loop is seamless. */
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+/* One set of lists serves both layouts. Phones: the two rows dissolve (display: contents) into one
+   long track ordered A, B, A copy, B copy. Wider: each row is its own track, the second reversed. */
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-duration, 320s) linear infinite;
+}
+.marquee-row, .marquee-row-track { display: contents; }
+@media (min-width: 768px) {
+  .marquee { overflow: visible; mask-image: none; }
+  .marquee-track { flex-direction: column; gap: 0.5rem; width: auto; animation: none; }
+  .marquee-row { display: block; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+  .marquee-row-track { display: flex; width: max-content; animation: marquee var(--row-duration, 160s) linear infinite; }
+  .marquee-row-track[data-reverse] { animation-direction: reverse; }
+}
+.marquee:hover :is(.marquee-track, .marquee-row-track),
+.marquee:focus-within :is(.marquee-track, .marquee-row-track),
+[data-paused] :is(.marquee-track, .marquee-row-track) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee, .marquee-row { mask-image: none; }
+  .marquee-track, .marquee-row-track { animation: none; width: auto; flex-direction: column; row-gap: 0.5rem; }
+  .marquee-dup { display: none; }
+  /* Still and wrapped, capped to a sample: the full list is in the search just below. */
+  .marquee-list { flex-wrap: wrap; justify-content: center; row-gap: 0.5rem; flex-shrink: 1; }
+  .marquee-list > li:nth-child(n + 9) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 768px) {
+  .marquee-list > li:nth-child(n + 9) { display: flex; }
+  .marquee-list > li:nth-child(n + 17) { display: none; }
+}
+
+/* Panel rows: a quick background sweep from the left on hover. */
+.sweep { position: relative; isolation: isolate; }
+.sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--c-faint);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms var(--ease-out-expo);
+  pointer-events: none;
+}
+.sweep:hover::before { transform: scaleX(1); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

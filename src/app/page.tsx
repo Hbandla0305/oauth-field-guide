@@ -8,6 +8,12 @@ import { PaletteButton } from "@/components/ui/command-palette";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Clearance, type ClearanceProvider } from "@/components/home/clearance";
 import { Permissions, type Permission, type PermissionTier } from "@/components/home/permissions";
+import { Marquee, type MarqueeItem } from "@/components/home/marquee";
+import { Counters, type Counter } from "@/components/home/counters";
+import { TypingSearch } from "@/components/home/typing-search";
+import { AgentBento } from "@/components/home/agent-bento";
+import { Magnetic } from "@/components/ui/magnetic";
+import { PRICES, SIGNUP_CREDITS } from "@/lib/credits";
 import { formatRange } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
@@ -59,6 +65,21 @@ export default async function Home() {
   ];
   const steps = [7, 10, 12, 13, 14, 15].map((n) => ({ n, ...google.steps[n - 1] }));
 
+  // Every library provider for the marquee, best known first, dealt alternately into the two rows
+  // so each row mixes easy and hard providers.
+  // Ties (most of the long tail) are broken by a stable hash of the slug, not by difficulty.
+  const mix = (slug: string) => [...slug].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
+  const known = [...guides.slice(0, LIBRARY.length)].sort((a, b) => b.popularity - a.popularity || mix(a.slug) - mix(b.slug));
+  const dealt = [...known.filter((_, i) => i % 2 === 0), ...known.filter((_, i) => i % 2 === 1)];
+  const marquee: MarqueeItem[] = dealt.map((g) => ({ slug: g.slug, name: g.name, prod: g.prod, difficulty: g.difficulty }));
+  // Counted from the library on the server, so the real numbers are in the HTML.
+  const counters: Counter[] = [
+    { value: LIBRARY.length, label: "providers in the library" },
+    { value: LIBRARY.reduce((n, g) => n + g.sources.length, 0), label: "official sources cited" },
+    { value: LIBRARY.reduce((n, g) => n + g.steps.length, 0), label: "setup steps, each with who does it" },
+    { value: LIBRARY.filter((g) => g.scopeTiers.some((t) => t.reviewRequired)).length, label: "make you pass a review for some permissions" },
+  ];
+
   return (
     <main>
       <section className="mx-auto max-w-[1360px] px-5 sm:px-8 grid items-center gap-12 pt-14 pb-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:pt-20">
@@ -66,17 +87,31 @@ export default async function Home() {
           <TextReveal as="h1" text="Works for you today. Everyone else waits." className="max-w-[11ch] text-[clamp(2.75rem,5.4vw,4.75rem)] leading-[1.03]" />
           <p className="max-w-[40ch] text-xl leading-normal text-ink-2">See the real approval wait, then let AI draft the paperwork.</p>
           <div className="mt-1 flex flex-wrap gap-3">
-            <PaletteButton className="btn btn-primary">Find your provider</PaletteButton>
+            <Magnetic>
+              <PaletteButton className="btn btn-primary">Find your provider</PaletteButton>
+            </Magnetic>
             <Link href="/use" className="btn">
               Use it in your editor
             </Link>
           </div>
+          <TypingSearch label={`Search ${LIBRARY.length} providers`} />
           <p className="text-sm text-muted">Free, no account needed. Every claim links its source.</p>
         </div>
         <Clearance providers={providers} />
       </section>
 
-      <section id="guides" aria-labelledby="guides-title" className="mx-auto max-w-[1360px] px-5 sm:px-8 scroll-mt-6 pb-32">
+      <section aria-labelledby="drift-title" data-reveal className="pb-20">
+        <h2 id="drift-title" className="sr-only">
+          Every provider in the library
+        </h2>
+        <Marquee items={marquee} />
+      </section>
+
+      <section aria-label="The library in numbers" data-reveal className="mx-auto max-w-[1360px] px-5 pb-32 sm:px-8">
+        <Counters items={counters} />
+      </section>
+
+      <section id="guides" aria-labelledby="guides-title" data-reveal className="mx-auto max-w-[1360px] px-5 sm:px-8 scroll-mt-6 pb-32">
         <div className="flex max-w-[720px] flex-col gap-4">
           <h2 id="guides-title" className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]">
             {guides.length} providers, ranked by the wait
@@ -88,7 +123,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="perm-title" className="mx-auto max-w-[1360px] px-5 sm:px-8 pb-32">
+      <section aria-labelledby="perm-title" data-reveal className="mx-auto max-w-[1360px] px-5 sm:px-8 pb-32">
         <div className="flex max-w-[720px] flex-col gap-4">
           <h2 id="perm-title" className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]">
             The permissions you ask for set the wait
@@ -100,7 +135,19 @@ export default async function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="steps-title" className="mx-auto max-w-[1360px] px-5 sm:px-8 pb-40">
+      <section aria-labelledby="agent-title" data-reveal className="mx-auto max-w-[1360px] px-5 sm:px-8 pb-32">
+        <div className="flex max-w-[720px] flex-col gap-4">
+          <h2 id="agent-title" className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]">
+            What the agent does
+          </h2>
+          <p className="max-w-[60ch] text-muted">The reading, checking and drafting between you and an approved app. You still press submit.</p>
+        </div>
+        <div className="mt-10">
+          <AgentBento prices={{ ...PRICES, signup: SIGNUP_CREDITS }} />
+        </div>
+      </section>
+
+      <section aria-labelledby="steps-title" data-reveal className="mx-auto max-w-[1360px] px-5 sm:px-8 pb-40">
         <div className="flex max-w-[720px] flex-col gap-4">
           <h2 id="steps-title" className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]">
             Every step says who does it
@@ -128,7 +175,7 @@ export default async function Home() {
               </thead>
               <tbody>
                 {steps.map((s) => (
-                  <tr key={s.n} className="border-t border-line">
+                  <tr key={s.n} className="sweep border-t border-line">
                     <td className="measured px-6 py-4 text-muted">{s.n}</td>
                     <td className="px-6 py-4">{s.title}</td>
                     <td className="px-6 py-4">
@@ -149,7 +196,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="editor-title" className="bg-faint px-5 py-28 sm:px-8">
+      <section aria-labelledby="editor-title" data-reveal className="bg-faint px-5 py-28 sm:px-8">
         <div className="mx-auto grid max-w-[1360px] items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
           <div className="flex flex-col gap-4">
             <h2 id="editor-title" className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]">
@@ -170,7 +217,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="how" aria-labelledby="how-title" className="mx-auto max-w-[1360px] px-5 sm:px-8 grid scroll-mt-6 gap-12 py-32 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+      <section id="how" aria-labelledby="how-title" data-reveal className="mx-auto max-w-[1360px] px-5 sm:px-8 grid scroll-mt-6 gap-12 py-32 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <div className="flex flex-col gap-4">
           <h2 id="how-title" className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]">
             Every claim says how we know

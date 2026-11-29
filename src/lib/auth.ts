@@ -1,19 +1,21 @@
 // Sign-in with Better Auth, sessions stored in the existing Neon database (tables from
 // migrations/0001_better_auth.sql). Built lazily on first use so `next build`, and every page that
 // never touches auth, run fine without any auth env vars set. Server only.
-import { Pool } from "@neondatabase/serverless";
+import { Pool, neon } from "@neondatabase/serverless";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { emailConfigured, sendEmail, signInCodeEmail } from "./email";
-import { grantSignup } from "./credits";
+import { emailHash, grantSignup, normaliseEmail } from "./credits";
 import { hashIp } from "./db";
 import { clientIp } from "./generation";
 import { headers } from "next/headers";
 import { SITE_URL } from "./site";
+import { appDatabaseUrl } from "./database-url";
 
-// Same pattern as src/lib/db.ts: the app runs as app_runtime, the owner URL is the fallback.
-const dbUrl = () => process.env.APP_DATABASE_URL || process.env.DATABASE_URL;
+// Same pattern as src/lib/db.ts: the app runs as app_runtime (required in production).
+const dbUrl = () => appDatabaseUrl();
 
 export type ProviderId = "google" | "github";
 
@@ -77,6 +79,37 @@ function networkOf(h: Headers | undefined): string | null {
   }
 }
 
+// ---- Per-recipient limit on sign-in code emails ----
+// Better Auth limits code requests per IP; this also limits them per address, so nobody can flood
+// one inbox from many IPs. Counted in otp_send (migrations/0006) by HMAC of the normalised address.
+export const OTP_PER_HOUR = 3;
+export const OTP_PER_DAY = 8;
+export const OTP_LIMIT_MESSAGE = "Too many codes requested for this address. Try again later.";
+const OTP_PATH = "/email-otp/send-verification-otp";
+
+// One transaction: a per-address advisory lock (namespace 7208), prune rows older than 2 days, then
+// record this send only while under both limits. True when the code may be sent.
+async function takeOtpSend(email: string): Promise<boolean> {
+  const url = dbUrl();
+  const normalised = normaliseEmail(email);
+  if (!url || !normalised) return true; // Better Auth rejects an invalid address itself
+  const hash = emailHash(normalised);
+  const db = neon(url);
+  const [, , rows] = await db.transaction([
+    db.query(`select pg_advisory_xact_lock(7208, hashtext($1::text))`, [hash]),
+    db.query(`delete from otp_send where sent_at < now() - interval '2 days'`),
+    db.query(
+      `with n as (
+  select count(*) filter (where sent_at > now() - interval '1 hour')::int as hour_n, count(*) filter (where sent_at > now() - interval '1 day')::int as day_n
+  from otp_send where email_hash = $1::text
+)
+insert into otp_send (email_hash) select $1::text from n where n.hour_n < $2::int and n.day_n < $3::int returning 1 as ok`,
+      [hash, OTP_PER_HOUR, OTP_PER_DAY],
+    ),
+  ]);
+  return rows.length > 0;
+}
+
 function build() {
   const url = dbUrl();
   if (!url) throw new Error("DATABASE_URL is not set");
@@ -97,7 +130,7 @@ function build() {
         create: {
           after: async (user, context) => {
             try {
-              await grantSignup(user.id, networkOf(context?.headers ?? context?.request?.headers));
+              await grantSignup(user.id, user.email, networkOf(context?.headers ?? context?.request?.headers));
             } catch (e) {
               console.error("signup credit grant failed", { userId: user.id, error: e instanceof Error ? e.message : e });
             }
@@ -105,6 +138,23 @@ function build() {
         },
       },
     },
+    // The per-address code limit runs here, before the endpoint, because Better Auth catches and
+    // only logs errors thrown inside sendVerificationOTP; an error from this hook reaches the client
+    // (429). If the count can't be checked (database hiccup), the per-IP limit still applies.
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== OTP_PATH) return;
+        const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
+        const allowed = await takeOtpSend(email).catch((e) => {
+          console.error("sign-in code limit check failed", e instanceof Error ? e.message : "unknown error");
+          return true;
+        });
+        if (!allowed) throw new APIError("TOO_MANY_REQUESTS", { message: OTP_LIMIT_MESSAGE });
+      }),
+    },
+    // Read the client IP from the same headers as clientIp() in ./generation (Vercel sets these; a
+    // client can't forge x-vercel-forwarded-for), so per-IP limits key on the real address.
+    advanced: { ipAddress: { ipAddressHeaders: ["x-vercel-forwarded-for", "x-real-ip"] } },
     // Provider tokens are stored encrypted (keyed off BETTER_AUTH_SECRET), not in plain text.
     account: { encryptOAuthTokens: true },
     // Counts live in the database: on serverless, in-memory limits reset per instance and barely

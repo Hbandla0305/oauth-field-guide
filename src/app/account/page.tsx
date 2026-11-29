@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { accountsLive, getSession } from "@/lib/auth";
-import { BYOK_PRICE, NETWORK_CLAIMED_MESSAGE, PRICES, balance, creditLabel, signupSkipped } from "@/lib/credits";
+import { BYOK_PRICE, PRICES, SKIP_MESSAGES, balance, creditLabel, signupSkipReason } from "@/lib/credits";
 import { listKeys, runnableProviders, vaultConfigured, PROVIDER_NAMES, type KeyListing, type KeyProvider } from "@/lib/key-vault";
 import { KeysPanel } from "@/components/account/keys-panel";
 import { DeleteAccount } from "@/components/account/delete-account";
@@ -31,7 +31,7 @@ export default async function AccountPage() {
 
   const [credits, skipped, keys, runnable] = await Promise.all([
     balance(userId).catch(() => null),
-    signupSkipped(userId).catch(() => false),
+    signupSkipReason(userId).catch(() => null),
     vault ? listKeys(userId).catch((): KeyListing[] | null => null) : Promise.resolve<KeyListing[]>([]),
     vault ? runnableProviders(userId).catch((): KeyProvider[] => []) : Promise.resolve<KeyProvider[]>([]),
   ]);
@@ -62,7 +62,7 @@ export default async function AccountPage() {
             {using ? (
               <p className="mt-4 rounded-[var(--radius-pill)] bg-cool-soft px-3 py-2 text-sm text-cool">Using your {using} {runnable.length > 1 ? "keys" : "key"}. AI actions cost 0 credits.</p>
             ) : skipped && (credits ?? 0) <= 0 ? (
-              <p className="mt-4 rounded-[var(--radius-pill)] bg-accent-soft px-3 py-2 text-sm text-ink">{NETWORK_CLAIMED_MESSAGE}</p>
+              <p className="mt-4 rounded-[var(--radius-pill)] bg-accent-soft px-3 py-2 text-sm text-ink">{SKIP_MESSAGES[skipped]}</p>
             ) : null}
           </div>
           <div className="p-5">
@@ -89,7 +89,7 @@ export default async function AccountPage() {
           Your API keys
         </h2>
         <p className="mt-2 max-w-[60ch] text-muted">
-          Add your own AI key and every AI action runs on it, for 0 credits. We test each key with a read-only call when you save it, store it encrypted, and never show it again. OpenAI and Groq keys work today.
+          Add your own AI key and every AI action runs on it, for 0 credits. We test each key with a read-only call when you save it, store it encrypted, and never show it again. OpenAI, Anthropic and Groq keys work today.
         </p>
         {!vault ? (
           <p className="mt-4 rounded-[var(--radius-pill)] border border-line bg-surface px-4 py-3 text-[0.9375rem] text-muted">Saving your own key isn&rsquo;t available yet.</p>

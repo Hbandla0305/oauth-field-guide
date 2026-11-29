@@ -11,21 +11,33 @@
 // the hold entirely and write no ledger row (the ledger counts credits; the usage itself is still in
 // the runs table, at $0 of our spend).
 //
-// Sign-up grants 5 credits once per account, and once per network per day: if another account got a
-// sign-up grant from the same hashed network identifier in the last 24 hours, the new account gets a
-// zero-amount grant row instead (reason 'signup-network-claimed'), so the app can say why.
+// Sign-up grants 5 credits once per email address, ever, and once per network per day. Both are
+// checked against signup_grant (migrations/0006), which is not linked to the user table, so deleting
+// an account and signing up again does not earn a second grant. The email is normalised first
+// (normaliseEmail) and stored only as an HMAC. A refused grant is a zero-amount grant row whose reason
+// says why ('signup-network-claimed', 'signup-email-claimed', 'signup-disposable'), so the app can
+// explain. Disposable email domains get no grant; the account itself works as usual.
 //
 // The per-IP limits and the dollar spend cap in ./db stay on as a second safety net for our own
 // AI bill. Slack and MCP have no signed-in user yet, so they stay on that anonymous budget only.
-// The old free-questions counter (credit_daily_questions) is no longer used; the table stays.
 import { neon } from "@neondatabase/serverless";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
+import { appDatabaseUrl } from "./database-url";
 
 // ---- Prices and rules (pure, unit-tested in scripts/credits-sim.ts) ----
 
 export const SIGNUP_CREDITS = 5;
 export const SIGNUP_SKIPPED_REASON = "signup-network-claimed";
+export const EMAIL_CLAIMED_REASON = "signup-email-claimed";
+export const DISPOSABLE_REASON = "signup-disposable";
+export const SKIP_REASONS = [SIGNUP_SKIPPED_REASON, EMAIL_CLAIMED_REASON, DISPOSABLE_REASON] as const;
+export type SkipReason = (typeof SKIP_REASONS)[number];
 export const NETWORK_CLAIMED_MESSAGE = "Free credits were already claimed from this network today. Add your own API key to keep going.";
+export const SKIP_MESSAGES: Record<SkipReason, string> = {
+  [SIGNUP_SKIPPED_REASON]: NETWORK_CLAIMED_MESSAGE,
+  [EMAIL_CLAIMED_REASON]: "Free credits were already claimed for this email address. Add your own AI provider key to keep going.",
+  [DISPOSABLE_REASON]: "Free credits aren't available for temporary email addresses. Add your own AI provider key to keep going.",
+};
 
 // Price by outcome, in credits. With your own key, every action is 0.
 export const PRICES = {
@@ -65,6 +77,60 @@ export function signupGrantAllowed(network: string | null, priorGrants: readonly
   return !priorGrants.some((g) => g.network === network && g.ageHours < 24);
 }
 
+// ---- Who gets the sign-up grant (pure, checked in scripts/signup-grant-check.ts) ----
+
+// One address, one grant: lowercase, trimmed; the +tag removed everywhere (almost every provider
+// delivers name+tag to name); for Gmail, also the dots, and googlemail.com is gmail.com. Null when it
+// isn't an address at all.
+export function normaliseEmail(raw: string): string | null {
+  const email = raw.trim().toLowerCase();
+  const at = email.lastIndexOf("@");
+  if (at < 1 || at === email.length - 1) return null;
+  let local = email.slice(0, at);
+  let domain = email.slice(at + 1).replace(/\.+$/, "");
+  if (!domain) return null;
+  local = local.split("+")[0];
+  if (domain === "googlemail.com") domain = "gmail.com";
+  if (domain === "gmail.com") local = local.replace(/\./g, "");
+  return local ? `${local}@${domain}` : null;
+}
+
+// Well-known throwaway inbox services. Small on purpose: it stops the lazy farming, not every trick.
+export const DISPOSABLE_DOMAINS: ReadonlySet<string> = new Set([
+  "mailinator.com", "guerrillamail.com", "guerrillamail.net", "guerrillamail.org", "guerrillamailblock.com", "sharklasers.com",
+  "grr.la", "10minutemail.com", "10minutemail.net", "temp-mail.org", "tempmail.com", "tempmail.net", "tempmailo.com",
+  "temp-mail.io", "tempr.email", "throwawaymail.com", "yopmail.com", "yopmail.net", "yopmail.fr", "trashmail.com",
+  "trashmail.net", "getnada.com", "nada.email", "dispostable.com", "maildrop.cc", "mailnesia.com", "mintemail.com",
+  "mohmal.com", "fakeinbox.com", "emailondeck.com", "spamgourmet.com", "mailcatch.com", "moakt.com", "mytemp.email",
+  "tempinbox.com", "discard.email", "burnermail.io", "33mail.com", "inboxkitten.com", "1secmail.com", "1secmail.net",
+  "emailfake.com", "mail.tm", "linshiyouxiang.net", "spam4.me", "tmpmail.org", "tmpmail.net", "harakirimail.com",
+]);
+
+export function isDisposableEmail(normalised: string): boolean {
+  const domain = normalised.slice(normalised.lastIndexOf("@") + 1);
+  // Also catches subdomains (anything.mailinator.com).
+  for (let d = domain; d.includes("."); d = d.slice(d.indexOf(".") + 1)) if (DISPOSABLE_DOMAINS.has(d)) return true;
+  return false;
+}
+
+// HMAC-SHA256 of a normalised address, keyed with IP_HASH_SALT (the same secret as hashIp in ./db,
+// required in production), so the database never holds an address it could reverse with a wordlist.
+export function emailHash(normalised: string): string {
+  const salt = process.env.IP_HASH_SALT;
+  if (!salt && process.env.VERCEL_ENV === "production") throw new Error("IP_HASH_SALT must be set in production");
+  return createHmac("sha256", salt ?? "dev").update(`email:${normalised}`).digest("hex");
+}
+
+export type GrantDecision = "signup" | SkipReason;
+
+// The decision SQL.grantSignup makes, for a new account (one with no sign-up row yet). Order: a
+// disposable address, then an address that already claimed, then the network rule.
+export function signupDecision(input: { disposable: boolean; emailClaimed: boolean; network: string | null; priorGrants: readonly { network: string | null; ageHours: number }[] }): GrantDecision {
+  if (input.disposable) return DISPOSABLE_REASON;
+  if (input.emailClaimed) return EMAIL_CLAIMED_REASON;
+  return signupGrantAllowed(input.network, input.priorGrants) ? "signup" : SIGNUP_SKIPPED_REASON;
+}
+
 // Same-site path for the sign-in page to send the user back to.
 export function signInPath(next: string): string {
   return `/signin?next=${encodeURIComponent(next.startsWith("/") ? next : "/")}`;
@@ -86,28 +152,49 @@ export function outOfCreditsMessage(action: CreditAction, balance: number): stri
 export const SQL = {
   balance: `select coalesce(sum(amount), 0)::int as balance from credit_ledger where user_id = $1`,
 
-  // Sign-up runs as one transaction of `lockNetwork` then `grantSignup`. The advisory lock is keyed
-  // by the network (namespace 7206), so two sign-ups from one network at once run one after the
-  // other and the second sees the first's grant. One statement then decides: an account that already
-  // has a sign-up row gets nothing new; otherwise 5 credits, or a zero row when another account got
-  // a sign-up grant from this network in the last 24 hours. A null network (unknown IP) is never
-  // matched, so it always grants. Unique indexes credit_ledger_signup_once / _skip_once make a
-  // repeat a no-op.
+  // Sign-up runs as one transaction of `lockNetwork`, `lockEmail`, then `grantSignup`. The advisory
+  // locks are keyed by the network (namespace 7206) and the email hash (7207), so two sign-ups from
+  // one network or one address at once run one after the other and the second sees the first's
+  // grant. One statement then decides (signupDecision mirrors it): an account that already has a
+  // sign-up row gets nothing new; a disposable address ($5) gets a zero row; so does an address
+  // already in signup_grant, or a network that got a grant in the last 24 hours (signup_grant, and
+  // the ledger for grants made before signup_grant existed). Otherwise the address is recorded in
+  // signup_grant and the account gets 5 credits. If that insert loses a race on the address, the row
+  // is a zero 'signup-email-claimed' instead. A null network (unknown IP) is never matched.
   lockNetwork: `select pg_advisory_xact_lock(7206, hashtext(coalesce($1::text, '')))`,
+  lockEmail: `select pg_advisory_xact_lock(7207, hashtext($1::text))`,
   grantSignup: `with mine as (
-  select 1 from credit_ledger where user_id = $1::text and kind = 'grant' and reason in ('signup', '${SIGNUP_SKIPPED_REASON}')
+  select 1 from credit_ledger where user_id = $1::text and kind = 'grant' and reason in ('signup', ${SKIP_REASONS.map((r) => `'${r}'`).join(", ")})
 ), claimed as (
-  select exists (
-    select 1 from credit_ledger
-    where kind = 'grant' and reason = 'signup' and network_hash = $3::text and user_id <> $1::text and created_at > now() - interval '24 hours'
-  ) as yes
+  select
+    exists (select 1 from signup_grant where email_hash = $4::text) as email,
+    exists (select 1 from signup_grant where network_hash = $3::text and granted_at > now() - interval '24 hours')
+      or exists (
+        select 1 from credit_ledger
+        where kind = 'grant' and reason = 'signup' and network_hash = $3::text and user_id <> $1::text and created_at > now() - interval '24 hours'
+      ) as network
+), decision as (
+  select case when $5::boolean then '${DISPOSABLE_REASON}' when claimed.email then '${EMAIL_CLAIMED_REASON}' when claimed.network then '${SIGNUP_SKIPPED_REASON}' else 'signup' end as reason
+  from claimed where not exists (select 1 from mine)
+), recorded as (
+  insert into signup_grant (email_hash, network_hash)
+  select $4::text, $3::text from decision where decision.reason = 'signup'
+  on conflict do nothing
+  returning 1
+), outcome as (
+  select case when decision.reason = 'signup' and not exists (select 1 from recorded) then '${EMAIL_CLAIMED_REASON}' else decision.reason end as reason from decision
 )
 insert into credit_ledger (user_id, kind, amount, reason, network_hash)
-select $1::text, 'grant', case when claimed.yes then 0 else $2::int end, case when claimed.yes then '${SIGNUP_SKIPPED_REASON}' else 'signup' end, $3::text
-from claimed where not exists (select 1 from mine)
+select $1::text, 'grant', case when outcome.reason = 'signup' then $2::int else 0 end, outcome.reason, $3::text
+from outcome
 on conflict do nothing
-returning amount`,
-  signupSkipped: `select exists (select 1 from credit_ledger where user_id = $1 and kind = 'grant' and reason = '${SIGNUP_SKIPPED_REASON}') as skipped`,
+returning amount, reason`,
+  signupSkipped: `select reason from credit_ledger where user_id = $1 and kind = 'grant' and reason in (${SKIP_REASONS.map((r) => `'${r}'`).join(", ")}) limit 1`,
+  // Before an account is deleted: remember that its address had the sign-up grant, for accounts
+  // granted before signup_grant existed (their address isn't in it yet).
+  rememberGrant: `insert into signup_grant (email_hash, network_hash)
+select $2::text, network_hash from credit_ledger where user_id = $1::text and kind = 'grant' and reason = 'signup'
+on conflict do nothing`,
 
   // Concurrency: a hold runs as one transaction of two statements, `lockUser` then `hold`.
   // Without the lock, two requests at READ COMMITTED could both read balance 1 and both insert a
@@ -137,13 +224,23 @@ returning id`,
 select user_id, 'refund', -amount, reason, ref from credit_ledger where kind = 'hold' and ref = $1
 on conflict do nothing
 returning id`,
+
+  // The daily sweep (/api/cron/sweep): refund every hold still open after 15 minutes, because the
+  // function that took it died before settling or refunding. Same row as `refund`, so
+  // credit_ledger_close_once makes it a no-op for a hold that closes at the same moment.
+  sweepHolds: `insert into credit_ledger (user_id, kind, amount, reason, ref)
+select h.user_id, 'refund', -h.amount, h.reason, h.ref from credit_ledger h
+where h.kind = 'hold' and h.created_at < now() - interval '15 minutes'
+  and not exists (select 1 from credit_ledger c where c.ref = h.ref and c.kind in ('settle', 'refund'))
+on conflict do nothing
+returning id`,
 } as const;
 
 // ---- Database access ----
 
 // Same as ./db: the app runs as app_runtime (select + insert on the ledger only).
 function sql() {
-  const url = process.env.APP_DATABASE_URL || process.env.DATABASE_URL;
+  const url = appDatabaseUrl();
   if (!url) throw new Error("DATABASE_URL is not set");
   return neon(url);
 }
@@ -156,16 +253,42 @@ export async function balance(userId: string): Promise<number> {
 export type Grant = "granted" | "skipped" | "already";
 
 // `network` is the hashed network identifier (hashIp in ./db), or null when the request IP is unknown.
-export async function grantSignup(userId: string, network: string | null): Promise<Grant> {
+// An address that can't be normalised is treated like a disposable one: no grant.
+export async function grantSignup(userId: string, email: string, network: string | null): Promise<Grant> {
+  const normalised = normaliseEmail(email);
+  const disposable = !normalised || isDisposableEmail(normalised);
+  const hash = emailHash(normalised ?? `invalid:${userId}`);
   const db = sql();
-  const [, rows] = await db.transaction([db.query(SQL.lockNetwork, [network]), db.query(SQL.grantSignup, [userId, SIGNUP_CREDITS, network])]);
+  const [, , rows] = await db.transaction([
+    db.query(SQL.lockNetwork, [network]),
+    db.query(SQL.lockEmail, [hash]),
+    db.query(SQL.grantSignup, [userId, SIGNUP_CREDITS, network, hash, disposable]),
+  ]);
   if (!rows.length) return "already";
   return Number(rows[0].amount) > 0 ? "granted" : "skipped";
 }
 
-export async function signupSkipped(userId: string): Promise<boolean> {
+// Why this account got no sign-up credits, or null if it did (or the row is missing).
+export async function signupSkipReason(userId: string): Promise<SkipReason | null> {
   const rows = await sql().query(SQL.signupSkipped, [userId]);
-  return Boolean(rows[0]?.skipped);
+  const reason = rows[0]?.reason;
+  return (SKIP_REASONS as readonly string[]).includes(reason) ? (reason as SkipReason) : null;
+}
+
+export async function signupSkipped(userId: string): Promise<boolean> {
+  return (await signupSkipReason(userId)) !== null;
+}
+
+// Called just before an account is deleted, so the address can't claim the sign-up grant again.
+export async function rememberSignupGrant(userId: string, email: string): Promise<void> {
+  const normalised = normaliseEmail(email);
+  if (normalised) await sql().query(SQL.rememberGrant, [userId, emailHash(normalised)]);
+}
+
+// Refunds holds left open by a function that died (the daily sweep). Returns how many.
+export async function sweepStaleHolds(): Promise<number> {
+  const rows = await sql().query(SQL.sweepHolds);
+  return rows.length;
 }
 
 export type Hold = { ok: true; ref: string } | { ok: false; balance: number };
@@ -194,9 +317,10 @@ export type ChargeResult = { ok: true; charge: Charge } | { ok: false; status: 4
 export async function charge(userId: string, action: CreditAction, reason: string): Promise<ChargeResult> {
   const h = await hold(userId, priceOf(action), `${action}: ${reason}`);
   if (h.ok) return { ok: true, charge: { kind: "credits", ref: h.ref } };
-  // Never had the sign-up credits because the network already claimed them today: say so plainly.
-  const skipped = h.balance <= 0 && (await signupSkipped(userId).catch(() => false));
-  return { ok: false, status: 402, error: skipped ? NETWORK_CLAIMED_MESSAGE : outOfCreditsMessage(action, h.balance) };
+  // Never had the sign-up credits (network or address already claimed them, or a temporary
+  // address): say so plainly.
+  const skipped = h.balance <= 0 ? await signupSkipReason(userId).catch(() => null) : null;
+  return { ok: false, status: 402, error: skipped ? SKIP_MESSAGES[skipped] : outOfCreditsMessage(action, h.balance) };
 }
 
 // The action succeeded: the hold becomes the final charge.

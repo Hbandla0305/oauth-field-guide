@@ -1,10 +1,12 @@
 // Creates a least-privilege Postgres role for the running app (security review M5). The app then
-// connects as this role instead of the database owner: it can read and write the two tables it
-// uses, and nothing else (no DDL, no other schemas; DELETE only where a table needs it).
+// connects as this role instead of the database owner: it can read and write the tables it uses,
+// and nothing else (no DDL, no other schemas; UPDATE and DELETE only where a table needs them).
 //
-// Run once with the OWNER connection: npm run create-runtime-role
-// It prints the new connection string to a local file (gitignored) for you to paste into Vercel's
-// DATABASE_URL (Production). It never prints the password to the terminal.
+// Run once with the OWNER connection (DATABASE_URL): npm run create-runtime-role
+// It writes the new connection string, as APP_DATABASE_URL, to a local file (gitignored) for you to
+// paste into Vercel's APP_DATABASE_URL (Production). Leave DATABASE_URL as the owner connection for
+// migrations and scripts. It never prints the password to the terminal. Keep the grants here in step
+// with migrations/*.sql, since this script revokes everything first.
 import { neon } from "@neondatabase/serverless";
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -23,7 +25,10 @@ async function main() {
     "revoke all on schema public from app_runtime",
     "grant usage on schema public to app_runtime",
     "revoke all on all tables in schema public from app_runtime",
-    "grant select, insert, update on public.guides, public.runs to app_runtime",
+    // Guides are only ever read and inserted by the app (review scripts run as the owner). Runs are
+    // settled in place, and marked failed by the daily sweep (/api/cron/sweep).
+    "grant select, insert on public.guides to app_runtime",
+    "grant select, insert, update on public.runs to app_runtime",
     // Better Auth tables (migrations/0001_better_auth.sql), once they exist. Kept in step with the
     // grants in that file so re-running this script doesn't sign everyone out.
     `do $$ begin
@@ -38,9 +43,6 @@ async function main() {
        if to_regclass('public.credit_ledger') is not null then
          grant select, insert on public.credit_ledger to app_runtime;
        end if;
-       if to_regclass('public.credit_daily_questions') is not null then
-         grant select, insert, update on public.credit_daily_questions to app_runtime;
-       end if;
        -- Saved API keys and self-serve account deletion (migrations/0004_api_keys.sql). Deleting a
        -- user cascades to their sessions, accounts, ledger rows and keys.
        if to_regclass('public.user_api_key') is not null then
@@ -54,6 +56,18 @@ async function main() {
        if to_regclass('public.waitlist') is not null then
          grant select, insert on public.waitlist to app_runtime;
        end if;
+       -- Hardening (migrations/0006_signup_grants_and_hardening.sql): sign-up grants that outlive
+       -- the account (insert only), the per-address code email limit and per-user request limits
+       -- (pruned by the app, so delete too).
+       if to_regclass('public.signup_grant') is not null then
+         grant select, insert on public.signup_grant to app_runtime;
+       end if;
+       if to_regclass('public.otp_send') is not null then
+         grant select, insert, delete on public.otp_send to app_runtime;
+       end if;
+       if to_regclass('public.user_request') is not null then
+         grant select, insert, delete on public.user_request to app_runtime;
+       end if;
      end $$`,
     "revoke create on schema public from public",
   ]) {
@@ -62,7 +76,7 @@ async function main() {
   const url = new URL(ownerUrl);
   url.username = "app_runtime";
   url.password = password;
-  writeFileSync(".env.runtime-role.local", `DATABASE_URL=${url.toString()}\n`);
+  writeFileSync(".env.runtime-role.local", `APP_DATABASE_URL=${url.toString()}\n`, { mode: 0o600 });
   console.log("Created app_runtime. Its connection string is in .env.runtime-role.local (gitignored).");
   console.log("Next: add it in Vercel as APP_DATABASE_URL (Production), then redeploy.");
 }

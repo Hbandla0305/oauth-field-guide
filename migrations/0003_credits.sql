@@ -23,22 +23,15 @@ create unique index if not exists credit_ledger_signup_once on credit_ledger (us
 create unique index if not exists credit_ledger_hold_once on credit_ledger (ref) where kind = 'hold';
 create unique index if not exists credit_ledger_close_once on credit_ledger (ref) where kind in ('settle', 'refund');
 
--- Free guide questions: one counter row per user per UTC day. Not money, so not in the ledger.
-create table if not exists credit_daily_questions (
-  user_id text not null references "user" ("id") on delete cascade,
-  day date not null,
-  used integer not null default 0 check (used >= 0),
-  primary key (user_id, day)
-);
+-- (A per-user free-questions counter, credit_daily_questions, used to be created here. It was never
+-- needed once credits shipped and 0006 drops it, so it is no longer created.)
 
 -- Least-privilege runtime role (scripts/create-runtime-role.ts), if this database has it. The ledger
--- is append-only for the app: read and insert, no update or delete. The question counter is
--- incremented and decremented in place.
+-- is append-only for the app: read and insert, no update or delete (0006 adds a trigger too).
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'app_runtime') then
     grant select, insert on public.credit_ledger to app_runtime;
-    grant select, insert, update on public.credit_daily_questions to app_runtime;
   end if;
 end
 $$;

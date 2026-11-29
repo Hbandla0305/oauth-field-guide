@@ -5,6 +5,8 @@ import { WAITLIST_PLANS } from "@/app/pricing/config";
 import { accountsLive, getSession } from "@/lib/auth";
 import { signInPath } from "@/lib/credits";
 import { crossSiteRefusal } from "@/lib/request-guard";
+import { appDatabaseUrl } from "@/lib/database-url";
+import { TOO_MANY_MESSAGE, takeUserRequest } from "@/lib/user-rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +25,7 @@ const Body = z.object({ plan: z.enum(PLAN_IDS) });
 
 // Same connection as the rest of the app: app_runtime (select + insert on this table only).
 function sql() {
-  const url = process.env.APP_DATABASE_URL || process.env.DATABASE_URL;
+  const url = appDatabaseUrl();
   if (!url) return null;
   return neon(url);
 }
@@ -51,6 +53,7 @@ function logFailure(where: string, e: unknown) {
 export async function GET() {
   const who = await owner();
   if ("response" in who) return who.response;
+  if (!(await takeUserRequest(who.userId, "waitlist-read"))) return json({ error: TOO_MANY_MESSAGE }, 429);
   const db = sql();
   if (!db) return closed();
   try {
@@ -68,6 +71,7 @@ export async function POST(req: NextRequest) {
   if ("response" in who) return who.response;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: "That isn't a plan you can join the waitlist for." }, 400);
+  if (!(await takeUserRequest(who.userId, "waitlist-join"))) return json({ error: TOO_MANY_MESSAGE }, 429);
   const db = sql();
   if (!db) return closed();
   try {

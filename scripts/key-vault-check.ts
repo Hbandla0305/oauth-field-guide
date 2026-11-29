@@ -2,7 +2,7 @@
 // Uses a throwaway vault key generated here; never reads KEY_VAULT_KEY and never calls a provider.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { aadFor, cleanKey, last4, open, parseVaultKey, seal, testOutcome, testRequest, KEY_PROVIDERS } from "../src/lib/key-vault";
+import { aadFor, cleanKey, last4, open, openVersioned, parseVaultKey, parseVaultVersion, seal, testOutcome, testRequest, KEY_PROVIDERS, KEY_STOPPED_MESSAGE } from "../src/lib/key-vault";
 import { byokProvider, byokRoute, hasByok, ourCost, routesFor } from "../src/lib/ai";
 
 let passed = 0;
@@ -56,6 +56,35 @@ test("the vault key must be 32 bytes of base64", () => {
   assert.equal(parseVaultKey(""), null);
   assert.equal(parseVaultKey(randomBytes(16).toString("base64")), null);
   assert.ok(parseVaultKey(vault.toString("base64"))?.equals(vault));
+});
+test("rotation: a row sealed with the previous key opens and asks to be re-sealed", () => {
+  const oldKey = randomBytes(32);
+  const newKey = randomBytes(32);
+  const keys = { current: newKey, version: 2, previous: oldKey };
+  const fromOld = seal(fake, oldKey, aad);
+  assert.deepEqual(openVersioned(fromOld, 1, keys, aad), { plain: fake, reseal: true });
+  const fromNew = seal(fake, newKey, aad);
+  assert.deepEqual(openVersioned(fromNew, 2, keys, aad), { plain: fake, reseal: false });
+  // A version number that doesn't match the key still opens (GCM tells the keys apart).
+  assert.deepEqual(openVersioned(fromOld, 2, keys, aad), { plain: fake, reseal: true });
+  assert.deepEqual(openVersioned(fromNew, 1, keys, aad), { plain: fake, reseal: true }, "re-sealed to record the current version");
+  // Rotated without the previous key set: old rows can't be read.
+  assert.throws(() => openVersioned(fromOld, 1, { current: newKey, version: 2, previous: null }, aad));
+  // Neither key, or the wrong AAD: refused.
+  assert.throws(() => openVersioned(seal(fake, randomBytes(32), aad), 1, keys, aad));
+  assert.throws(() => openVersioned(fromOld, 1, keys, aadFor("user_2", "openai")));
+  // No rotation in progress: plain current-key rows.
+  assert.deepEqual(openVersioned(seal(fake, vault, aad), 1, { current: vault, version: 1, previous: null }, aad), { plain: fake, reseal: false });
+});
+test("vault key version parses to a positive whole number, 1 by default", () => {
+  assert.equal(parseVaultVersion(undefined), 1);
+  assert.equal(parseVaultVersion("3"), 3);
+  assert.equal(parseVaultVersion("0"), 1);
+  assert.equal(parseVaultVersion("x"), 1);
+  assert.equal(parseVaultVersion("1.5"), 1);
+});
+test("the runtime-failure message fits the last_error column", () => {
+  assert.ok(KEY_STOPPED_MESSAGE.length <= 200);
 });
 test("key shape check and last 4", () => {
   assert.equal(cleanKey(`  ${fake}\n`), fake);

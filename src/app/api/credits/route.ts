@@ -1,6 +1,7 @@
 import { accountsLive, getSession } from "@/lib/auth";
 import { balance, signInPath, signupSkipped } from "@/lib/credits";
 import { runnableProviders, type KeyProvider } from "@/lib/key-vault";
+import { TOO_MANY_MESSAGE, takeUserRequest } from "@/lib/user-rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export async function GET() {
   if (!accountsLive()) return Response.json({ error: "Accounts aren't switched on yet." }, { status: 404, headers: noStore });
   const session = await getSession();
   if (!session) return Response.json({ error: "Sign in to see your credits.", signIn: signInPath("/") }, { status: 401, headers: noStore });
+  if (!(await takeUserRequest(session.user.id, "credits-read"))) return Response.json({ error: TOO_MANY_MESSAGE }, { status: 429, headers: noStore });
   try {
     const [credits, skipped, providers] = await Promise.all([
       balance(session.user.id),

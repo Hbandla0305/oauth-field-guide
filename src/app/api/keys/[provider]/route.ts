@@ -22,7 +22,8 @@ export async function POST(req: NextRequest, { params }: Params) {
     const key = await getKey(owner.userId, provider);
     if (!key) return keysResponse(owner.userId, { result: { ok: false, message: "There's no readable key to test. Save it again." } }, 404);
     const result = await testKey(provider, key);
-    await setStatus(owner.userId, provider, result.ok ? "verified" : "failed", result.ok ? null : result.error);
+    // Only a refusal marks the key failed: a provider we couldn't reach says nothing about the key.
+    if (result.ok || result.rejected) await setStatus(owner.userId, provider, result.ok ? "verified" : "failed", result.ok ? null : result.error);
     return keysResponse(owner.userId, { result: result.ok ? { ok: true, message: "Key verified" } : { ok: false, message: result.error } });
   } catch (e) {
     console.error("key test failed", e instanceof Error ? e.message : "unknown error");

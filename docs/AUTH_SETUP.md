@@ -1,4 +1,4 @@
-# Sign-in setup (Google + GitHub)
+# Sign-in setup (Google, GitHub and email)
 
 Sign-in uses [Better Auth](https://www.better-auth.com) with sessions stored in the existing Neon
 database. Until the steps below are done the site keeps working exactly as before: the header shows
@@ -16,9 +16,10 @@ string, not `app_runtime`):
 npm run db:migrate-auth
 ```
 
-This applies `migrations/0001_better_auth.sql`: four tables (`user`, `session`, `account`,
-`verification`) and, if the `app_runtime` role exists, the grants it needs (select/insert/update on
-`user`; select/insert/update/delete on `session`, `account`, `verification`). It is safe to re-run.
+This applies every file in `migrations/` in order: `0001_better_auth.sql` (tables `user`,
+`session`, `account`, `verification`) and `0002_auth_rate_limit.sql` (`rateLimit`, so sign-in rate
+limits hold across serverless instances), plus the grants `app_runtime` needs. Every file is safe to
+re-run.
 Preview branches of the database need it too if previews should sign in.
 
 `scripts/create-runtime-role.ts` grants the same rights, so re-running `npm run create-runtime-role`
@@ -52,6 +53,23 @@ GitHub allows one callback URL per OAuth app, so make two apps: one for producti
    `http://localhost:3000/api/auth/callback/github`. Put those values in `.env.local` only.
 
 The app asks for `read:user` and `user:email` only (read-only profile and email).
+
+## 3b. Email sign-in (Resend)
+
+Email sign-in sends a 6-digit code (one use, 10 minutes, 5 guesses, stored hashed). It also signs
+people up: a new address gets an account on its first code. It only appears once these are set.
+
+1. In [Resend](https://resend.com), **Domains → Add domain**: `oauthpilot.hrudvibandla.com`.
+2. Add the DNS records Resend shows (SPF/MX on a `send` subdomain, a DKIM `TXT`, and the
+   suggested DMARC `TXT`) at GoDaddy under `hrudvibandla.com`, then press **Verify** in Resend.
+3. **API keys → Create**, permission *Sending access*, domain `oauthpilot.hrudvibandla.com`.
+4. Add to Vercel (Production) and `.env.local`:
+   - `RESEND_API_KEY`: the key from step 3
+   - `EMAIL_FROM`: `OAuth Pilot <hello@oauthpilot.hrudvibandla.com>` (any address on the verified domain)
+   - `EMAIL_REPLY_TO`: the Gmail you made for the product, so replies reach a real inbox
+
+Limits (per client, stored in `rateLimit`): 3 code emails per 10 minutes, 10 code checks per
+10 minutes, 10 social sign-in starts a minute, 60 auth requests a minute overall.
 
 ## 4. Environment variables
 

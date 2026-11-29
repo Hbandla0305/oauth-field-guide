@@ -1,15 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import type { Guide } from "@/lib/guide-schema";
 import { DIFFICULTY, DifficultyBadge } from "../difficulty";
 import { EvidenceLegend, EvidenceTag, EVIDENCE, type SourceIndex } from "../evidence";
 import { InfoTip } from "../info-tip";
 import { ShareBar } from "../share-bar";
-import { ChatPanel, type AssistantTask, type CreditCosts } from "./chat-panel";
+import { Reading } from "../ui/reading";
+import { ChatPanel, type AssistantTask, type CreditCosts, type Working } from "./chat-panel";
 import { ResearchTrail } from "./research-trail";
-import { OnThisPage } from "./on-this-page";
+import { JumpTo, OnThisPage } from "./on-this-page";
+import { StickyBar } from "./sticky-bar";
+import { AiLabel } from "./ai-label";
+import { ProgressRing, StepCheck } from "./checklist";
+import { GUIDE_MOTION_CSS } from "./guide-motion";
 import { ErrorBoundary } from "../error-boundary";
 import { WaitRail } from "../ui/wait-rail";
 import { safeHref } from "@/lib/request-guard";
@@ -48,6 +54,8 @@ export const OWNER = {
 export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guide; markdown: string; creditCosts?: CreditCosts | null }) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatTask, setChatTask] = useState<AssistantTask | null>(null);
+  // What the assistant is drafting right now; the button that asked for it shimmers "Drafting…".
+  const [working, setWorking] = useState<Working | null>(null);
   const doWithAI = (task: AssistantTask) => {
     setChatTask(task);
     setChatOpen(true);
@@ -55,6 +63,11 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
   const sources: SourceIndex = useMemo(() => new Map(guide.sources.map((s, i) => [s.id, { n: i + 1, title: s.title, url: s.url }])), [guide]);
   const v = guide.verdict;
   const firstAgentStep = guide.steps.find((s) => s.owner === "agent");
+  const drafting = (title: string) => working?.kind === "draft" && working.title === title;
+  const paperwork = () => (firstAgentStep ? doWithAI({ kind: "draft", title: firstAgentStep.title, detail: firstAgentStep.detail }) : setChatOpen(true));
+  const paperworkBusy = firstAgentStep ? drafting(firstAgentStep.title) : false;
+  const dev = formatRange(v.timeToDev.range);
+  const prod = formatRange(v.timeToProd.range);
 
   const counts: Partial<Record<string, number>> = {
     steps: guide.steps.length,
@@ -65,7 +78,9 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
   const toc = useMemo(() => SECTIONS.map((s) => ({ ...s, count: counts[s.id] })), [guide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      <style dangerouslySetInnerHTML={{ __html: GUIDE_MOTION_CSS }} />
+      <StickyBar watchId="verdict" articleId="guide-article" name={guide.app.name} difficulty={v.difficulty} dev={dev} prod={prod} drafting={paperworkBusy} onPaperwork={paperwork} jump={<JumpTo items={toc} />} />
       <nav aria-label="Breadcrumb" className="text-[0.9375rem] text-muted">
         <Link href="/#guides" className="hover:text-ink">
           Guides
@@ -103,12 +118,8 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
           </p>
         </div>
         <div className="flex flex-wrap gap-3 lg:w-64 lg:flex-col">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => (firstAgentStep ? doWithAI({ kind: "draft", title: firstAgentStep.title, detail: firstAgentStep.detail }) : setChatOpen(true))}
-          >
-            Have AI do the paperwork
+          <button type="button" className={`btn ${paperworkBusy ? "" : "btn-primary"}`} aria-busy={paperworkBusy} onClick={paperwork}>
+            <AiLabel drafting={paperworkBusy}>Have AI do the paperwork</AiLabel>
           </button>
           <button type="button" className="btn" onClick={() => setChatOpen(true)}>
             Ask about this guide
@@ -116,7 +127,10 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
         </div>
       </header>
 
-      <section aria-label="How long it takes" className="panels mt-10 md:grid-cols-2">
+      {/* The verdict's one entrance on load: both readings roll up into place, then the rail fills
+          from 15 minutes out to each wait. CSS keyframes, so the numbers are in the server HTML and
+          never wait on scripts. When this scrolls off the top, the mini-bar takes over. */}
+      <section id="verdict" aria-label="How long it takes" className="panels mt-10 md:grid-cols-2">
         <div className="px-6 pt-6 pb-5">
           <p className="flex items-center text-[0.9375rem] text-muted">
             Works for you in dev
@@ -126,7 +140,11 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
               <EstimateEvidence evidence={v.timeToDev.evidence} />
             </InfoTip>
           </p>
-          <p className="measured mt-1 text-[clamp(2rem,3.4vw,2.75rem)] leading-none tracking-[-0.03em] text-cool">{formatRange(v.timeToDev.range)}</p>
+          <p className="measured mt-1 overflow-hidden text-[clamp(2rem,3.4vw,2.75rem)] leading-none tracking-[-0.03em] text-cool">
+            <RollIn delay={80}>
+              <Reading value={dev} />
+            </RollIn>
+          </p>
           <p className="mt-3 text-sm text-muted">Signing in with your own account</p>
         </div>
         <div className="px-6 pt-6 pb-5">
@@ -138,11 +156,15 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
               <EstimateEvidence evidence={v.timeToProd.evidence} />
             </InfoTip>
           </p>
-          <p className="measured mt-1 text-[clamp(2.5rem,4.6vw,3.75rem)] leading-none tracking-[-0.04em]">{formatRange(v.timeToProd.range)}</p>
+          <p className="measured mt-1 overflow-hidden text-[clamp(2.5rem,4.6vw,3.75rem)] leading-none tracking-[-0.04em]">
+            <RollIn delay={180}>
+              <Reading value={prod} />
+            </RollIn>
+          </p>
           <p className="mt-3 max-w-[60ch] text-sm text-muted">{v.timeToProd.assumes}</p>
         </div>
-        <div className="px-6 pt-5 pb-4 md:col-span-2">
-          <WaitRail dev={v.timeToDev.hours} prod={v.timeToProd.hours} label={`Works for you after ${formatRange(v.timeToDev.range)}; any user after ${formatRange(v.timeToProd.range)}`} />
+        <div className="og-rail px-6 pt-5 pb-4 md:col-span-2">
+          <WaitRail dev={v.timeToDev.hours} prod={v.timeToProd.hours} label={`Works for you after ${dev}; any user after ${prod}`} />
         </div>
         <dl className="grid gap-5 px-6 py-5 text-[0.9375rem] md:col-span-2 md:grid-cols-[1fr_1fr_auto] md:items-start">
           <div>
@@ -159,29 +181,32 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
 
       <div className="mt-20 grid gap-12 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-16">
         <aside className="hidden lg:block">
-          <OnThisPage items={toc} />
+          {/* Starts below the mini-bar (h-14) so the two never overlap. */}
+          <OnThisPage items={toc} top="top-20" />
         </aside>
-        <article className="flex max-w-4xl min-w-0 flex-col gap-28">
-          <section id="intro" className="scroll-mt-8">
-            <IntroPanel guide={guide} sources={sources} onDo={doWithAI} />
+        <article id="guide-article" className="flex max-w-4xl min-w-0 flex-col gap-28">
+          {/* Phones: the side list folds into a "Jump to" menu here (tablets get it in the mini-bar). */}
+          <JumpTo items={toc} className="-mb-20 self-start md:hidden" />
+          <section id="intro" className="scroll-mt-24">
+            <IntroPanel guide={guide} sources={sources} onDo={doWithAI} drafting={drafting} />
           </section>
-          <section id="steps" className="scroll-mt-8">
-            <StepsPanel guide={guide} sources={sources} onDo={doWithAI} />
+          <section id="steps" className="scroll-mt-24">
+            <StepsPanel guide={guide} sources={sources} onDo={doWithAI} drafting={drafting} />
           </section>
-          <section id="permissions" className="scroll-mt-8">
+          <section id="permissions" className="scroll-mt-24">
             <PermissionsPanel guide={guide} sources={sources} />
           </section>
           {guide.nuances.length > 0 && (
-            <section id="know" className="scroll-mt-8">
+            <section id="know" className="scroll-mt-24">
               <KnowPanel guide={guide} sources={sources} />
             </section>
           )}
           {guide.blockers.length > 0 && (
-            <section id="troubleshoot" className="scroll-mt-8">
+            <section id="troubleshoot" className="scroll-mt-24">
               <TroubleshootPanel guide={guide} sources={sources} />
             </section>
           )}
-          <section id="resources" className="scroll-mt-8">
+          <section id="resources" className="scroll-mt-24">
             <ResourcesPanel guide={guide} />
           </section>
         </article>
@@ -196,9 +221,18 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
           ) : null
         }
       >
-        <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} guide={guide} task={chatTask} onTaskStarted={() => setChatTask(null)} costs={creditCosts} />
+        <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} guide={guide} task={chatTask} onTaskStarted={() => setChatTask(null)} onWorking={setWorking} costs={creditCosts} />
       </ErrorBoundary>
-    </>
+    </MotionConfig>
+  );
+}
+
+// Rolls its reading up into place once on load, delayed so the verdict arrives in order.
+function RollIn({ delay, children }: { delay: number; children: ReactNode }) {
+  return (
+    <span className="og-roll" style={{ "--og-d": `${delay}ms` } as CSSProperties}>
+      {children}
+    </span>
   );
 }
 
@@ -253,7 +287,9 @@ function PanelTitle({ children, tip }: { children: React.ReactNode; tip?: React.
   );
 }
 
-function IntroPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceIndex; onDo: (t: AssistantTask) => void }) {
+type Drafting = (title: string) => boolean;
+
+function IntroPanel({ guide, sources, onDo, drafting }: { guide: Guide; sources: SourceIndex; onDo: (t: AssistantTask) => void; drafting: Drafting }) {
   return (
     <div className="space-y-16">
       <section>
@@ -277,14 +313,14 @@ function IntroPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceInd
         >
           Who does what
         </PanelTitle>
-        <WhoDoesWhat guide={guide} onDo={onDo} />
+        <WhoDoesWhat guide={guide} onDo={onDo} drafting={drafting} />
       </section>
     </div>
   );
 }
 
 // Three counts; click one to see which steps fall to it.
-function WhoDoesWhat({ guide, onDo }: { guide: Guide; onDo: (t: AssistantTask) => void }) {
+function WhoDoesWhat({ guide, onDo, drafting }: { guide: Guide; onDo: (t: AssistantTask) => void; drafting: Drafting }) {
   const [open, setOpen] = useState<keyof typeof OWNER | null>(null);
   const owners = ["agent", "human", "wait"] as const;
   const steps = (o: keyof typeof OWNER) => guide.steps.map((s, i) => ({ ...s, n: i + 1 })).filter((s) => s.owner === o);
@@ -330,8 +366,8 @@ function WhoDoesWhat({ guide, onDo }: { guide: Guide; onDo: (t: AssistantTask) =
                   {s.duration && <span className="measured text-sm text-muted">{formatRange(s.duration)}</span>}
                   {open === "agent" && (
                     <>
-                      <DoButton onClick={() => onDo({ kind: "draft", title: s.title, detail: s.detail })} />
-                      <CopyPrompt compact prompt={buildPrompt(guide, s.title, s.detail, s.url)} />
+                      <DoButton drafting={drafting(s.title)} onClick={() => onDo({ kind: "draft", title: s.title, detail: s.detail })} />
+                      <CopyPrompt prompt={buildPrompt(guide, s.title, s.detail, s.url)} />
                     </>
                   )}
                 </li>
@@ -346,7 +382,7 @@ function WhoDoesWhat({ guide, onDo }: { guide: Guide; onDo: (t: AssistantTask) =
 
 // The steps double as a checklist: tick each one off as you go. Progress is a per-browser
 // convenience, so localStorage is enough.
-function StepsPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceIndex; onDo: (t: AssistantTask) => void }) {
+function StepsPanel({ guide, sources, onDo, drafting }: { guide: Guide; sources: SourceIndex; onDo: (t: AssistantTask) => void; drafting: Drafting }) {
   const key = `checklist:${guide.app.slug}`;
   const [done, setDone] = useState<number[]>([]);
 
@@ -370,18 +406,16 @@ function StepsPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceInd
   }
 
   const total = guide.steps.length;
-  const pct = Math.round((done.length / total) * 100);
+  const complete = total > 0 && done.length >= total;
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PanelTitle tip="Tick each step off as you go. Your progress is saved in this browser. Expand a step for details and links.">Steps involved</PanelTitle>
         <div className="flex items-center gap-3 text-sm text-muted">
-          <span className="measured">
-            {done.length}/{total} done
-          </span>
-          <span className="relative h-1.5 w-28 rounded-full bg-faint" aria-hidden>
-            <span className="absolute inset-0 origin-left rounded-full bg-ok transition-transform duration-300" style={{ transform: `scaleX(${pct / 100})` }} />
+          <ProgressRing value={total ? done.length / total : 0} complete={complete} />
+          <span role="status" className={complete ? "font-medium text-ok" : "measured"}>
+            <Reading value={complete ? "All steps done" : `${done.length}/${total} done`} />
           </span>
           {done.length > 0 && (
             <button
@@ -403,18 +437,13 @@ function StepsPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceInd
         {guide.steps.map((s, i) => {
           const checked = done.includes(i);
           return (
-            <li key={i} className={`flex gap-4 px-5 py-4 transition-colors ${checked ? "bg-ok-soft" : ""}`}>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={() => toggle(i)}
-                aria-label={`Mark step ${i + 1} done: ${s.title}`}
-                className="mt-1 size-4 shrink-0 cursor-pointer accent-[var(--c-ok)]"
-              />
+            <li key={i} className={`flex gap-4 px-5 py-4 transition-colors duration-300 ${checked ? "bg-ok-soft" : ""}`}>
+              <StepCheck checked={checked} onChange={() => toggle(i)} label={`Mark step ${i + 1} done: ${s.title}`} />
               <details className="group/step min-w-0 flex-1">
                 <summary className="flex cursor-pointer list-none items-start gap-3 [&::-webkit-details-marker]:hidden">
                   <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className={checked ? "text-muted line-through decoration-line-2" : ""}>
+                    {/* The strike is always there; ticking fades its colour in, so it lands without moving text. */}
+                    <span className={`line-through transition-colors duration-300 ${checked ? "text-muted decoration-line-2" : "decoration-transparent"}`}>
                       <span className="measured mr-2 text-muted">{i + 1}</span>
                       {s.title}
                     </span>
@@ -422,8 +451,8 @@ function StepsPanel({ guide, sources, onDo }: { guide: Guide; sources: SourceInd
                     {(s.owner !== "agent" || checked) && <OwnerTag owner={s.owner} />}
                     {s.owner === "agent" && !checked && (
                       <>
-                        <DoButton onClick={() => onDo({ kind: "draft", title: s.title, detail: s.detail })} />
-                        <CopyPrompt compact prompt={buildPrompt(guide, s.title, s.detail, s.url)} />
+                        <DoButton drafting={drafting(s.title)} onClick={() => onDo({ kind: "draft", title: s.title, detail: s.detail })} />
+                        <CopyPrompt prompt={buildPrompt(guide, s.title, s.detail, s.url)} />
                       </>
                     )}
                     {s.duration && <span className="measured text-sm text-muted">{formatRange(s.duration)}</span>}
@@ -524,6 +553,21 @@ function KnowPanel({ guide, sources }: { guide: Guide; sources: SourceIndex }) {
   );
 }
 
+// Marks the searched-for words inside a row, so you can see why it matched.
+function Highlight({ text, words }: { text: string; words: string[] }) {
+  if (!words.length) return text;
+  const re = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+  return text.split(re).map((part, i) =>
+    i % 2 ? (
+      <mark key={i} className="-mx-0.5 rounded-[3px] bg-accent-soft px-0.5 text-ink [box-decoration-break:clone]">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
+}
+
 function TroubleshootPanel({ guide, sources }: { guide: Guide; sources: SourceIndex }) {
   const [query, setQuery] = useState("");
   const words = query.toLowerCase().split(/\W+/).filter((w) => w.length > 2);
@@ -541,32 +585,52 @@ function TroubleshootPanel({ guide, sources }: { guide: Guide; sources: SourceIn
         placeholder="Paste an error message or describe the problem"
         className="mt-6 h-12 w-full rounded-[var(--radius-pill)] border border-line-2 bg-faint px-4 placeholder:text-muted"
       />
-      {matches.length === 0 ? (
-        <p className="mt-4 text-muted">No known problem matches that. Try “Chat about this guide”, or check the official docs under Resources.</p>
-      ) : (
-        <ul className="mt-4 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
-          {matches.map((b) => (
-            <li key={b.symptom}>
-              <details className="group" open={words.length > 0 && matches.length <= 2}>
-                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-faint [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1">{b.symptom}</span>
-                  <Chevron />
-                </summary>
-                <div className="space-y-2 px-5 pb-5">
-                  <p className="[overflow-wrap:anywhere] text-ink-2">
-                    <span className="text-muted">Why: </span>
-                    {b.cause}
-                  </p>
-                  <p className="[overflow-wrap:anywhere] text-ink-2">
-                    <span className="font-medium text-ok">Fix: </span>
-                    {b.fix}
-                  </p>
-                  <EvidenceTag evidence={b.evidence} sources={sources} />
-                </div>
-              </details>
-            </li>
-          ))}
+      <p className="sr-only" role="status">
+        {words.length ? `${matches.length} of ${guide.blockers.length} known problems match` : ""}
+      </p>
+      {/* Rows that stop matching fade out and the rest glide up into place (layout animation);
+          rows that match again fade back in. The first render is plain, so nothing hides on load. */}
+      {matches.length > 0 && (
+        <ul className="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+          <AnimatePresence initial={false} mode="popLayout">
+            {matches.map((b, i) => (
+              <motion.li
+                key={b.symptom}
+                layout="position"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                transition={{ type: "spring", stiffness: 500, damping: 40, mass: 0.8 }}
+                className={i > 0 ? "border-t border-line" : ""}
+              >
+                <details className="group" open={words.length > 0 && matches.length <= 2}>
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-faint [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0 flex-1">
+                      <Highlight text={b.symptom} words={words} />
+                    </span>
+                    <Chevron />
+                  </summary>
+                  <div className="space-y-2 px-5 pb-5">
+                    <p className="[overflow-wrap:anywhere] text-ink-2">
+                      <span className="text-muted">Why: </span>
+                      <Highlight text={b.cause} words={words} />
+                    </p>
+                    <p className="[overflow-wrap:anywhere] text-ink-2">
+                      <span className="font-medium text-ok">Fix: </span>
+                      <Highlight text={b.fix} words={words} />
+                    </p>
+                    <EvidenceTag evidence={b.evidence} sources={sources} />
+                  </div>
+                </details>
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
+      )}
+      {matches.length === 0 && (
+        <motion.p className="mt-4 text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          No known problem matches that. Try “Chat about this guide”, or check the official docs under Resources.
+        </motion.p>
       )}
     </div>
   );
@@ -645,7 +709,8 @@ function ResourcesPanel({ guide }: { guide: Guide }) {
   );
 }
 
-function DoButton({ onClick }: { onClick: () => void }) {
+// While its draft is being written it steps back to an outline and shimmers "Drafting…".
+function DoButton({ onClick, drafting = false }: { onClick: () => void; drafting?: boolean }) {
   return (
     <button
       type="button"
@@ -654,10 +719,13 @@ function DoButton({ onClick }: { onClick: () => void }) {
         e.stopPropagation();
         onClick();
       }}
+      aria-busy={drafting}
       title="The AI does this step for you here, using the guide and your product details"
-      className="inline-flex min-h-8 shrink-0 items-center rounded-[4px] bg-cool px-2.5 text-xs font-medium text-surface transition-opacity hover:opacity-90"
+      className={`inline-flex min-h-8 shrink-0 items-center rounded-[4px] border px-2.5 text-xs font-medium transition-[background-color,border-color,color,opacity] duration-200 ${
+        drafting ? "border-cool/50 bg-cool-soft" : "border-cool bg-cool text-surface hover:opacity-90"
+      }`}
     >
-      Do it with AI
+      <AiLabel drafting={drafting}>Do it with AI</AiLabel>
     </button>
   );
 }

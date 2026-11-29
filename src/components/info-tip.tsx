@@ -7,11 +7,17 @@ import { useEffect, useId, useRef, useState } from "react";
 // Escape or a tap elsewhere closes it.
 type Align = "start" | "center" | "end";
 
+// Where the card sits, and the corner it grows from (it opens out of its trigger).
 const ALIGN: Record<Align, string> = {
-  start: "left-0",
-  center: "left-1/2 -translate-x-1/2",
-  end: "right-0",
+  start: "left-0 origin-top-left",
+  center: "left-1/2 -translate-x-1/2 origin-top",
+  end: "right-0 origin-top-right",
 };
+
+// Opening overshoots a touch, like a spring; closing settles quickly with no bounce.
+const OPEN = "visible scale-100 opacity-100 duration-[260ms] ease-[cubic-bezier(0.34,1.45,0.64,1)]";
+const CLOSED =
+  "invisible scale-[0.94] opacity-0 duration-150 ease-[var(--ease-out-expo)] group-hover/tip:visible group-hover/tip:scale-100 group-hover/tip:opacity-100 group-hover/tip:duration-[260ms] group-hover/tip:ease-[cubic-bezier(0.34,1.45,0.64,1)]";
 
 export function HoverCard({
   trigger,
@@ -56,12 +62,14 @@ export function HoverCard({
       >
         {trigger}
       </button>
-      {/* Not rendered until opened, so it never widens the page. pt-2 bridges the gap so the
-          pointer can travel into the card. On phones it opens as a card along the bottom edge. */}
+      {/* Hidden with visibility (so screen readers skip it too) until opened; the page clips sideways
+          overflow, so a closed card never widens it. It grows out of its trigger with scale and
+          opacity only. pt-2 bridges the gap so the pointer can travel into the card. On phones it
+          rises from the bottom edge. */}
       <span
         id={id}
         role="tooltip"
-        className={`absolute top-full z-50 pt-2 group-hover/tip:block max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:bottom-4 max-sm:translate-x-0 max-sm:pt-0 ${open ? "block" : "hidden"} ${ALIGN[align]}`}
+        className={`absolute top-full z-50 block pt-2 transition-[opacity,scale,visibility] max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:bottom-4 max-sm:origin-bottom max-sm:translate-x-0 max-sm:pt-0 motion-reduce:transition-none ${open ? OPEN : CLOSED} ${ALIGN[align]}`}
       >
         <span className="block w-[20rem] rounded-lg bg-ink px-3.5 py-3 text-left text-sm leading-snug font-normal text-surface shadow-lg max-sm:w-full">
           {children}

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { byokError, clientFor, groqSafe, ourCost, routesFor, ByokError, type Byok } from "@/lib/ai";
+import { claudeText } from "@/lib/providers/anthropic";
 import { z } from "zod";
 import { LIMITS, generationEnabled } from "@/lib/agent/config";
 import { CHAT_INSTRUCTIONS, DRAFT_INSTRUCTIONS, PACK_INSTRUCTIONS } from "@/lib/agent/prompts";
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
   if (!guide) return Response.json({ error: "Guide not found." }, { status: 404 });
 
   // With sign-in set up, the assistant needs an account, and every action holds its credits up front
-  // (question 1, draft 1, review pack 3), unless the user brought a verified OpenAI or Groq key: then
+  // (question 1, draft 1, review pack 3), unless the user brought a verified OpenAI, Claude or Groq key: then
   // it runs on their key and costs nothing. Without accounts, nothing changes (anonymous, per IP).
   let paid: Charge | null = null;
   let byok: Byok | null = null;
@@ -120,7 +121,23 @@ export async function POST(req: NextRequest) {
         let sent = false;
         for (const [i, r] of available.entries()) {
           try {
-            if (r.provider === "openai") {
+            if (r.provider === "anthropic") {
+              // Claude, on the user's own key: streams token by token. Questions run at low effort;
+              // drafts and review packs at medium. Thinking counts against max_tokens, so add headroom.
+              await claudeText(r.apiKey!, {
+                model: r.model,
+                system: instructions,
+                messages: input,
+                maxTokens: maxOutput + 8_000,
+                effort: task ? "medium" : "low",
+                signal,
+                onText: (delta) => {
+                  sent = true;
+                  controller.enqueue(encoder.encode(clean(delta)));
+                },
+              });
+              usd = 0;
+            } else if (r.provider === "openai") {
               // OpenAI streams token by token.
               const res = clientFor(r).responses.stream(
                 { model: r.model, instructions, input, reasoning: { effort: "minimal" }, max_output_tokens: maxOutput, store: false },
@@ -147,7 +164,7 @@ export async function POST(req: NextRequest) {
             break;
           } catch (err) {
             // The user's key failed: say so (in our words; provider messages can echo the key).
-            if (r.client && !signal.aborted) throw byokError(r, err);
+            if ((r.client || r.apiKey) && !signal.aborted) throw byokError(r, err);
             // Once text has reached the reader, switching providers would garble the answer.
             if (sent || signal.aborted || i === available.length - 1) throw err;
             console.warn(`[ai] chat: ${r.provider}/${r.model} failed (${err instanceof Error ? err.message : err}), trying the next provider`);

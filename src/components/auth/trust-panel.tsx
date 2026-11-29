@@ -48,7 +48,7 @@ export function TrustPanel({ providers, email }: { providers: ProviderId[]; emai
           <Point icon={<KeyIcon />}>
             <span className="text-ink">Free with your own AI provider.</span>{" "}
             <span className="text-muted">
-              Add an OpenAI or Groq key and every action costs <span className="measured">{BYOK_PRICE}</span> credits.
+              Add an OpenAI, Claude or Groq key and every action costs <span className="measured">{BYOK_PRICE}</span> credits.
             </span>
           </Point>
           <Point icon={<CheckIcon />}>

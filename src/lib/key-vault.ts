@@ -25,9 +25,9 @@ export const PROVIDER_NAMES: Record<KeyProvider, string> = {
   groq: "Groq",
 };
 
-// Keys the engine can run on today (it speaks the OpenAI Responses API; Groq is compatible). The
-// others are saved and verified, and wait for multi-model support.
-export const RUNNABLE: readonly KeyProvider[] = ["openai", "groq"];
+// Keys the engine can run on today: OpenAI and Groq through the OpenAI Responses API, Anthropic
+// (Claude) through ./providers/anthropic. The others are saved and verified, and wait for support.
+export const RUNNABLE: readonly KeyProvider[] = ["openai", "anthropic", "groq"];
 
 export function isKeyProvider(x: unknown): x is KeyProvider {
   return typeof x === "string" && (KEY_PROVIDERS as readonly string[]).includes(x);
@@ -211,9 +211,9 @@ export async function byokFor(userId: string): Promise<Byok | null> {
     const byok: Byok = {};
     for (const p of providers) {
       const key = await getKey(userId, p);
-      if (key && (p === "openai" || p === "groq")) byok[p] = key;
+      if (key && (p === "openai" || p === "groq" || p === "anthropic")) byok[p] = key;
     }
-    return byok.openai || byok.groq ? byok : null;
+    return byok.openai || byok.groq || byok.anthropic ? byok : null;
   } catch (e) {
     console.error("key lookup failed", e instanceof Error ? e.message : "unknown error");
     return null;

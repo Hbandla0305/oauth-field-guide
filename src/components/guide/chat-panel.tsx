@@ -459,7 +459,7 @@ function GateNotice({ gate }: { gate: Gate }) {
           <p className="font-medium">You&rsquo;re out of credits</p>
           <p className="mt-0.5 text-muted">{gate.message.replace(/^You're out of credits\.\s*/, "")}</p>
           <p className="mt-1.5 text-muted">
-            Or add your own OpenAI or Groq key on your{" "}
+            Or add your own OpenAI, Claude or Groq key on your{" "}
             <Link href="/account" className="underline decoration-line-2 underline-offset-2 hover:text-ink">
               account page
             </Link>{" "}

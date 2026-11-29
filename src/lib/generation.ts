@@ -31,7 +31,7 @@ export type Start =
 // `account` is set by callers that run with sign-in configured (the web route): a signed-in user
 // pays credits for new research, a missing user is asked to sign in. Callers without it (Slack, MCP)
 // stay on the anonymous per-IP limits and global spend cap. Finding an existing guide is always free.
-// A signed-in user with a verified OpenAI or Groq key of their own runs the AI on it and pays no
+// A signed-in user with a verified OpenAI, Claude or Groq key of their own runs the AI on it and pays no
 // credits; our Firecrawl, probes and per-IP limits still apply.
 export type Account = { userId: string | null };
 

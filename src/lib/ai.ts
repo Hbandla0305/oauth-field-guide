@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { MODELS, costOf } from "./agent/config";
+import { CLAUDE_MODELS, claudeStatus } from "./providers/anthropic";
 
 /*
   Which provider does what.
@@ -13,18 +14,22 @@ import { MODELS, costOf } from "./agent/config";
 
   Live web search exists only on OpenAI, so that path does not go through here.
 
-  Bring your own key: when a signed-in user has a verified OpenAI or Groq key, an AI action runs on
-  their key alone (one route, never falling back to ours) and costs them no credits. OpenAI is
-  preferred for quality, Groq for cheap and answer, each using whichever key they have. If their key
-  fails, the error tells them to check it; nothing was charged, so nothing is refunded.
+  Bring your own key: when a signed-in user has a verified OpenAI, Anthropic (Claude) or Groq key, an
+  AI action runs on their key alone (one route, never falling back to ours) and costs them no
+  credits. For quality work Claude is preferred, then OpenAI, then Groq; for cheap and answer work
+  Groq, then Claude, then OpenAI, each using whichever keys they have. Claude routes run through
+  ./providers/anthropic (Claude Opus 5.5 for quality and answers, Claude Haiku 5.5 for cheap checks)
+  via the call site's `claude` handler. If their key fails, the error tells them to check it; nothing
+  was charged, so nothing is refunded.
 */
 export type Tier = "cheap" | "answer" | "quality";
-export type Provider = "openai" | "groq";
-// `client` is set only on a bring-your-own-key route: a fresh client holding the user's key.
-export type Route = { provider: Provider; model: string; client?: OpenAI };
+export type Provider = "openai" | "groq" | "anthropic";
+// `client` is set only on an OpenAI or Groq bring-your-own-key route: a fresh client holding the
+// user's key. A Claude route carries the user's key in `apiKey` instead (Claude is BYOK only).
+export type Route = { provider: Provider; model: string; client?: OpenAI; apiKey?: string };
 
 // A user's decrypted keys for one request (byokFor in ./key-vault). Server only, never logged.
-export type Byok = { openai?: string; groq?: string };
+export type Byok = { openai?: string; groq?: string; anthropic?: string };
 
 const ROUTES: Record<Tier, Route[]> = {
   cheap: [
@@ -41,9 +46,11 @@ const ROUTES: Record<Tier, Route[]> = {
   ],
 };
 
+// Our own keys. Anthropic is bring-your-own-key only for now.
 const KEYS: Record<Provider, string | undefined> = {
   openai: process.env.OPENAI_API_KEY,
   groq: process.env.GROQ_API_KEY,
+  anthropic: undefined,
 };
 
 const BASE_URL: Partial<Record<Provider, string>> = { groq: "https://api.groq.com/openai/v1" };
@@ -73,12 +80,12 @@ export function routes(tier: Tier): Route[] {
 }
 
 export function hasByok(byok: Byok | null | undefined): byok is Byok {
-  return Boolean(byok?.openai || byok?.groq);
+  return Boolean(byok?.openai || byok?.groq || byok?.anthropic);
 }
 
 // Which of the user's keys a tier runs on.
 export function byokProvider(tier: Tier, byok: Byok): Provider | null {
-  const order: Provider[] = tier === "quality" ? ["openai", "groq"] : ["groq", "openai"];
+  const order: Provider[] = tier === "quality" ? ["anthropic", "openai", "groq"] : ["groq", "anthropic", "openai"];
   return order.find((p) => Boolean(byok[p])) ?? null;
 }
 
@@ -86,6 +93,7 @@ export function byokProvider(tier: Tier, byok: Byok): Provider | null {
 export function byokRoute(tier: Tier, byok: Byok): Route | null {
   const provider = byokProvider(tier, byok);
   if (!provider) return null;
+  if (provider === "anthropic") return { provider, model: tier === "cheap" ? CLAUDE_MODELS.cheap : CLAUDE_MODELS.quality, apiKey: byok.anthropic };
   const model = ROUTES[tier].find((r) => r.provider === provider)!.model;
   return { provider, model, client: userClient(provider, byok[provider]!) };
 }
@@ -98,15 +106,16 @@ export function routesFor(tier: Tier, byok?: Byok | null): Route[] {
 }
 
 export function clientFor(route: Route): OpenAI {
+  if (route.provider === "anthropic") throw new Error("Claude routes run through the call's claude handler");
   return route.client ?? client(route.provider);
 }
 
 // What a call cost us: nothing when it ran on the user's key, so our spend ledger doesn't count it.
 export function ourCost(route: Route, usage: Parameters<typeof costOf>[1], searches = 0): number {
-  return route.client ? 0 : costOf(route.model, usage, searches);
+  return route.client || route.apiKey ? 0 : costOf(route.model, usage, searches);
 }
 
-const NAMES: Record<Provider, string> = { openai: "OpenAI", groq: "Groq" };
+const NAMES: Record<Provider, string> = { openai: "OpenAI", groq: "Groq", anthropic: "Anthropic" };
 
 // Raised when the user's own key failed. The message is ours and holds no key material: provider
 // error messages can echo part of the key, so they are never passed on or logged.
@@ -127,7 +136,9 @@ export class ByokError extends Error {
 }
 
 export function byokError(route: Route, err: unknown): ByokError {
-  return err instanceof ByokError ? err : new ByokError(route.provider, err instanceof OpenAI.APIError ? (err.status ?? null) : null);
+  if (err instanceof ByokError) return err;
+  const status = err instanceof OpenAI.APIError ? (err.status ?? null) : claudeStatus(err);
+  return new ByokError(route.provider, status);
 }
 
 // "groq safe" request fields: see below.
@@ -156,12 +167,20 @@ function describe(err: unknown): string {
 export async function withFallback<T>(
   tier: Tier,
   call: (route: Route) => Promise<T>,
-  opts: { signal?: AbortSignal; ok?: (result: T) => boolean; label: string; byok?: Byok | null },
+  // `claude` runs the same request on a Claude route (the user's Anthropic key). It returns the
+  // fields the call site reads (`output_parsed`, `output_text`, `usage`) in the same shape.
+  opts: { signal?: AbortSignal; ok?: (result: T) => boolean; label: string; byok?: Byok | null; claude?: (apiKey: string, model: string) => Promise<unknown> },
 ): Promise<{ result: T; route: Route }> {
   if (hasByok(opts.byok)) {
     const route = byokRoute(tier, opts.byok)!;
     try {
-      const result = await call(route);
+      let result: T;
+      if (route.provider === "anthropic") {
+        if (!opts.claude) throw new Error(`${opts.label} cannot run on Claude yet`);
+        result = (await opts.claude(route.apiKey!, route.model)) as T;
+      } else {
+        result = await call(route);
+      }
       if (opts.ok && !opts.ok(result)) throw new Error(`${route.model} returned no usable output`);
       return { result, route };
     } catch (err) {

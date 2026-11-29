@@ -28,13 +28,19 @@ export function PaletteTrigger({ className }: { className?: string }) {
   const [mac, setMac] = useState(true);
   useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
   return (
-    <button type="button" onClick={openPalette} className={`inline-flex min-h-10 items-center gap-3 rounded-[var(--radius-pill)] border border-line bg-surface px-3 text-sm text-muted hover:border-line-2 hover:text-ink ${className ?? ""}`}>
+    // Under `sm` the label is hidden (icon and shortcut only), so the header stays on one line.
+    <button
+      type="button"
+      onClick={openPalette}
+      aria-label="Search 110+ providers"
+      className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-[var(--radius-pill)] border border-line bg-surface px-3 text-sm whitespace-nowrap text-muted hover:border-line-2 hover:text-ink sm:gap-3 ${className ?? ""}`}
+    >
       <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
         <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
         <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
-      <span>Search 110+ providers</span>
-      <kbd className="rounded border border-line px-1.5 font-sans text-xs">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <span className="hidden sm:inline">Search 110+ providers</span>
+      <kbd aria-hidden className="rounded border border-line px-1.5 font-sans text-xs">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );
 }

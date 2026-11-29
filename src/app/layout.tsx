@@ -35,11 +35,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <header className="border-b border-line">
-          <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-6 px-5 py-3 sm:px-8">
-            <Link href="/" className="text-[1.1875rem] font-medium tracking-[-0.01em]">
+          <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-5 py-3 sm:gap-6 sm:px-8">
+            <Link href="/" className="shrink-0 whitespace-nowrap text-[1.1875rem] font-medium tracking-[-0.01em]">
               {SITE_NAME}
             </Link>
-            <nav aria-label="Main" className="flex items-center gap-6 text-[0.9375rem] text-muted">
+            <nav aria-label="Main" className="flex min-w-0 items-center gap-4 text-[0.9375rem] text-muted sm:gap-6">
               <Link href="/#guides" className="hidden hover:text-ink md:inline">
                 Guides
               </Link>
@@ -69,6 +69,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <a href={`${REPO}/blob/main/docs/VERIFICATION.md`} className="hover:text-ink">
                   How guides are checked
                 </a>
+                <Link href="/privacy" className="hover:text-ink">
+                  Privacy
+                </Link>
+                <Link href="/terms" className="hover:text-ink">
+                  Terms
+                </Link>
                 <ShowTipsButton />
               </nav>
               <div className="flex flex-wrap items-center gap-4">

@@ -8,6 +8,8 @@ import { isSharedHost } from "./agent/probes";
 import { findGuide } from "./guides";
 import { hashIp, recordProgress, reserveRun, saveGuide, settleRun } from "./db";
 import { charge, confirmCharge, releaseCharge, type Charge } from "./credits";
+import { ByokError, type Byok } from "./ai";
+import { byokFor } from "./key-vault";
 
 const INPUT_PATTERN = /^[\p{L}\p{N} .,&'()+\-/:]+$/u;
 
@@ -29,6 +31,8 @@ export type Start =
 // `account` is set by callers that run with sign-in configured (the web route): a signed-in user
 // pays credits for new research, a missing user is asked to sign in. Callers without it (Slack, MCP)
 // stay on the anonymous per-IP limits and global spend cap. Finding an existing guide is always free.
+// A signed-in user with a verified OpenAI or Groq key of their own runs the AI on it and pays no
+// credits; our Firecrawl, probes and per-IP limits still apply.
 export type Account = { userId: string | null };
 
 // Without an account there is no sign-in step, so anonymous callers never see "signin".
@@ -50,8 +54,12 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
 
   // Credits are held before the spend reservation, and given back whenever no new guide results.
   let paid: Charge | null = null;
+  let byok: Byok | null = null;
   if (account) {
     if (!account.userId) return { kind: "signin", input, message: "Sign in to research a new app." };
+    byok = await byokFor(account.userId);
+  }
+  if (account?.userId && !byok) {
     const result = await charge(account.userId, "research", input).catch((e) => {
       console.error("credit charge failed", e instanceof Error ? e.message : e);
       return null;
@@ -92,7 +100,7 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
       let slug: string | null = null;
       try {
         emit({ type: "stage", stage: "screen", status: "active" });
-        const screen = await screenInput(input, cost, signal);
+        const screen = await screenInput(input, cost, signal, byok);
         if (screen.verdict !== "oauth_app") {
           await release();
           emit({ type: "error", message: screenMessage(screen.verdict, screen.reason) });
@@ -118,7 +126,7 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
           return { slug: cached.app.slug };
         }
 
-        const guide = await runAgent(input, screen, cost, emit, signal);
+        const guide = await runAgent(input, screen, cost, emit, signal, byok);
         emit({ type: "stage", stage: "save", status: "active" });
         // Two runs for the same app can finish together; the first one saved wins.
         if (!(await saveGuide(guide, input, cost.usd))) {
@@ -146,15 +154,18 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
         const message = err instanceof Error ? err.message : String(err);
         console.error("generate failed", { runId, message });
         // Charge what we know was spent (every completed call is in `cost`), with a floor that covers
-        // one call failing after spending tokens. A timeout keeps the full reservation.
-        const charged = signal.aborted ? Math.max(cost.usd, LIMITS.reservePerRunUsd) : Math.max(cost.usd, LIMITS.failureMinimumUsd);
+        // one call failing after spending tokens. A timeout keeps the full reservation. On the user's
+        // own key the AI calls cost us nothing, so only what we know we spent counts.
+        const charged = byok ? cost.usd : signal.aborted ? Math.max(cost.usd, LIMITS.reservePerRunUsd) : Math.max(cost.usd, LIMITS.failureMinimumUsd);
         const credits = signal.aborted ? Math.max(cost.firecrawlCredits, LIMITS.firecrawl.reservePerRun) : cost.firecrawlCredits;
         await settleRun(runId, charged, "failed", slug, message.slice(0, 500), credits).catch(() => {});
         emit({
           type: "error",
           message: signal.aborted
             ? "The investigation took too long and was stopped. Try again, or try a more specific name."
-            : "The investigation failed before finishing. Try again in a minute.",
+            : err instanceof ByokError
+              ? err.message
+              : "The investigation failed before finishing. Try again in a minute.",
         });
         return { slug: null };
       } finally {

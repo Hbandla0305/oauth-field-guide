@@ -9,7 +9,7 @@ import { RelatedProviders } from "@/components/related-providers";
 import { TOURS } from "@/lib/tours";
 import { SITE_NAME } from "@/lib/site";
 import { accountsLive } from "@/lib/auth";
-import { FREE_QUESTIONS_PER_DAY, PRICES } from "@/lib/credits";
+import { PRICES } from "@/lib/credits";
 import { guideDescription, guideJsonLd, guideTitle, guideUrl, jsonLdString } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -51,7 +51,7 @@ export default async function GuidePage({ params }: Props) {
   const url = guideUrl(guide.app.slug);
   const indexed = guide.verification.status !== "agent-generated";
   // Prices show on the AI buttons only once accounts are switched on.
-  const creditCosts = accountsLive() ? { draft: PRICES.draft, pack: PRICES.pack, freeQuestionsPerDay: FREE_QUESTIONS_PER_DAY } : null;
+  const creditCosts = accountsLive() ? { question: PRICES.question, draft: PRICES.draft, pack: PRICES.pack } : null;
 
   return (
     <main className="mx-auto max-w-[1360px] px-5 pt-8 pb-32 sm:px-8">

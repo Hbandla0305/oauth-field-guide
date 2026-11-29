@@ -84,18 +84,28 @@ provider pages it reads.
 - **Credits**: append-only `credit_ledger` (grant, hold, settle, refund, purchase); balance =
   sum. Reuse the existing reserve → settle pattern from `src/lib/db.ts`; failed actions refund.
   One signup grant per Google account. Pricing by outcome, each with a cost ceiling:
-  guide Q&A free (10/day, small model) · draft a document 1 · config check 1 · review pack 3 ·
+  guide question 1 · draft a document 1 · config check 1 · review pack 3 ·
   research a new app 3 · agent tasks quoted upfront and approved. Own AI key → 0 credits
   (live research still needs the user's Firecrawl key or 1 credit for ours).
   - **Done (ledger, shipped dark):** `migrations/0003_credits.sql` + `src/lib/credits.ts`. Any new
     account (Google, GitHub or email code) gets 5 credits once (Better Auth `user.create.after` hook,
-    unique index). Guide Q&A free 10/day (UTC) per account, draft 1, review pack 3, research a new
-    app 3. Holds take a per-user advisory lock, so two requests can't double-spend; a failure
+    unique index), and only one account per network per day (hashed network id on the grant row,
+    checked under a per-network advisory lock; a skipped account gets a zero `signup-network-claimed`
+    row and is told why). Every AI action costs credits: question 1, draft 1, review pack 3, research
+    a new app 3 (the old free 10 questions a day is gone; `credit_daily_questions` is unused). Holds take a per-user advisory lock, so two requests can't double-spend; a failure
     refunds; each hold closes once. Gating in `/api/chat` and `/api/generate` (401 sign in, 402 out
     of credits) runs only when `accountsLive()` (auth set up and a sign-in method on); the per-IP limits and spend cap stay underneath.
-    `GET /api/credits` → `{ balance, freeQuestionsLeft }`. Slack and MCP stay on the anonymous
+    `GET /api/credits` → `{ balance, signupSkipped, byok: { active, provider, providers } }`. Slack and MCP stay on the anonymous
     budget until personal API tokens exist. Run `npm run db:migrate-auth` (0003) before the first sign-in method goes live.
-    Still to do: BYOK = 0 credits, config check (1), quoted agent tasks, removing the global budget.
+    Still to do: config check (1), quoted agent tasks, removing the global budget.
+  - **Done (BYOK + account page):** `migrations/0004_api_keys.sql` + `src/lib/key-vault.ts`. Keys
+    for OpenAI, Anthropic, Gemini, OpenRouter, Groq: AES-256-GCM with `KEY_VAULT_KEY`, random IV per
+    save, user id + provider as AAD; tested on save with a read-only call (10s, 10 saves/tests an
+    hour per user); never returned to the browser. A verified OpenAI or Groq key makes every AI action
+    0 credits and runs it on that key only (no fallback to ours; `withFallback(..., { byok })`), and
+    those calls count $0 in our spend ledger. The other three are saved and verified, unused until
+    multi-model support (P3). `/account`: balance, price table, keys, and self-serve account deletion
+    (delete the user row; everything cascades). Without `KEY_VAULT_KEY`, BYOK is simply off.
 - **Payments**: Stripe Checkout credit packs (e.g. $5 → 60 credits), webhook writes `purchase`
   rows. Subscription later if usage supports it. Needs: Stripe account (you).
 - Remove the global $1.80 budget path. Keep per-user rate limits for abuse, not cost.

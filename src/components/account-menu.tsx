@@ -74,6 +74,9 @@ export function AccountMenu() {
       {open && (
         <div role="menu" className="absolute right-0 z-40 mt-2 w-60 rounded-[var(--radius-card)] border border-line bg-surface p-1 shadow-sm">
           <p className="truncate px-3 py-2 text-sm text-muted">{user.email}</p>
+          <Link href="/account" role="menuitem" onClick={() => setOpen(false)} className="block w-full rounded-[4px] px-3 py-2 text-left text-[0.9375rem] text-ink hover:bg-faint">
+            Account
+          </Link>
           <button type="button" role="menuitem" onClick={signOut} className="w-full rounded-[4px] px-3 py-2 text-left text-[0.9375rem] text-ink hover:bg-faint">
             Sign out
           </button>

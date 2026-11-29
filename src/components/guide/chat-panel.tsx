@@ -14,7 +14,16 @@ export type AssistantTask = { kind: "draft"; title: string; detail?: string } | 
 
 // Credit prices, passed from the server page only when accounts are switched on (null otherwise,
 // and then nothing about credits shows).
-export type CreditCosts = { draft: number; pack: number; freeQuestionsPerDay: number };
+export type CreditCosts = { question: number; draft: number; pack: number };
+
+// From GET /api/credits: when the user's own key is in use, actions cost nothing and we say whose key runs.
+type ByokState = { active: boolean; provider: "openai" | "groq" | null; providers?: ("openai" | "groq")[] };
+const KEY_NAMES = { openai: "OpenAI", groq: "Groq" } as const;
+function byokLabel(b: ByokState | null): string | null {
+  if (!b?.active || !b.provider) return null;
+  const names = (b.providers?.length ? b.providers : [b.provider]).map((p) => KEY_NAMES[p]);
+  return `Using your ${names.join(" and ")} ${names.length > 1 ? "keys" : "key"}`;
+}
 
 // Why the last request was turned away before any AI ran: not signed in, or out of credits.
 type Gate = { kind: "signin" } | { kind: "credits"; message: string };
@@ -74,6 +83,7 @@ export function ChatPanel({
   const [gate, setGate] = useState<Gate | null>(null);
   const [view, setView] = useState<"main" | "setup">("main");
   const [profile, setProfile] = useProfile();
+  const [byok, setByok] = useState<ByokState | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -90,6 +100,21 @@ export function ChatPanel({
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages]);
+
+  // Whether the user's own key is in use (then no credit costs show). Only asked when accounts are on.
+  useEffect(() => {
+    if (!open || !costs) return;
+    let live = true;
+    fetch("/api/credits", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setByok(d?.byok ?? null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [open, costs]);
+  const keyInUse = byokLabel(byok);
+  const shown = keyInUse ? null : costs;
 
   const full = messages.length >= MAX_MESSAGES;
 
@@ -169,6 +194,7 @@ export function ChatPanel({
           <div>
             <h2 className="font-display text-lg font-semibold">Chat about this guide</h2>
             <p className="text-sm text-muted">Ask questions, or have the AI do the work for you.</p>
+            {keyInUse && <p className="mt-1 text-sm text-cool">{keyInUse}</p>}
           </div>
           <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-muted hover:bg-faint hover:text-ink" aria-label="Close">
             ✕
@@ -190,15 +216,15 @@ export function ChatPanel({
                       {supportsSetup(guide.app.slug) && (
                         <Action title={`Create the ${guide.app.name} app for me`} hint="Builds the app's configuration and opens the console pre-filled. You review and press Create." onClick={() => setView("setup")} />
                       )}
-                      <Action title="Build my review pack" hint="Scope justifications, privacy policy section, demo script and reviewer instructions, ready to download." cost={costs?.pack} onClick={pack} />
+                      <Action title="Build my review pack" hint="Scope justifications, privacy policy section, demo script and reviewer instructions, ready to download." cost={shown?.pack} onClick={pack} />
                       {actions.map((a) => (
-                        <Action key={a} title={a} cost={costs?.draft} onClick={() => draft(a)} />
+                        <Action key={a} title={a} cost={shown?.draft} onClick={() => draft(a)} />
                       ))}
                     </ul>
                   </section>
                   <section>
                     <h3 className="text-sm font-medium">
-                      Or ask a question{costs && <span className="ml-1.5 font-normal text-muted">free, {costs.freeQuestionsPerDay} a day</span>}
+                      Or ask a question{shown && <span className="ml-1.5 font-normal text-muted">{credits(shown.question)} each</span>}
                     </h3>
                     <ul className="mt-2 space-y-2">
                       {questions(guide).map((q) => (
@@ -362,7 +388,13 @@ function GateNotice({ gate }: { gate: Gate }) {
         <>
           <p className="font-medium">You&rsquo;re out of credits</p>
           <p className="mt-0.5 text-muted">{gate.message.replace(/^You're out of credits\.\s*/, "")}</p>
-          <p className="mt-1.5 text-muted">Coming soon: bring your own AI key and use the assistant for free.</p>
+          <p className="mt-1.5 text-muted">
+            Or add your own OpenAI or Groq key on your{" "}
+            <Link href="/account" className="underline decoration-line-2 underline-offset-2 hover:text-ink">
+              account page
+            </Link>{" "}
+            and every action costs 0 credits.
+          </p>
         </>
       )}
     </div>

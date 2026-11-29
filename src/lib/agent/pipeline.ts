@@ -1,4 +1,5 @@
-import { client, groqSafe, withFallback } from "../ai";
+import type OpenAI from "openai";
+import { byokError, client, clientFor, groqSafe, ourCost, userClient, withFallback, type Byok } from "../ai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { Guide, type Evidence, type ResearchLog } from "../guide-schema";
@@ -99,11 +100,11 @@ export function toSlug(s: string): string {
 
 
 // Step 1: cheap screen. Rejects non-apps and injection attempts before any search spend.
-export async function screenInput(input: string, cost: RunCost, signal: AbortSignal): Promise<Screen> {
+export async function screenInput(input: string, cost: RunCost, signal: AbortSignal, byok?: Byok | null): Promise<Screen> {
   const { result: res, route: resRoute } = await withFallback(
     "cheap",
     (r) =>
-      client(r.provider).responses.parse(
+      clientFor(r).responses.parse(
         {
           model: r.model,
           instructions: SCREEN_INSTRUCTIONS,
@@ -116,9 +117,9 @@ export async function screenInput(input: string, cost: RunCost, signal: AbortSig
         },
         { signal },
       ),
-    { signal, ok: (x) => Boolean(x.output_parsed), label: "screen" },
+    { signal, byok, ok: (x) => Boolean(x.output_parsed), label: "screen" },
   );
-  cost.add(costOf(resRoute.model, res.usage));
+  cost.add(ourCost(resRoute, res.usage));
   if (!res.output_parsed) throw new Error("Could not identify that app.");
   return { ...res.output_parsed, slug: toSlug(res.output_parsed.slug || res.output_parsed.name) };
 }
@@ -130,7 +131,7 @@ function probeSummary(probe: DiscoveryProbe): string {
   return `Discovery document fetched live from ${probe.found.url}:\n${JSON.stringify(probe.found, null, 2)}\nYou may cite it with sourceIds ["probe"], but never label claims "tested": the system records its own live checks.`;
 }
 
-export async function runAgent(input: string, screen: Screen, cost: RunCost, rawEmit: Emit, signal: AbortSignal): Promise<Guide> {
+export async function runAgent(input: string, screen: Screen, cost: RunCost, rawEmit: Emit, signal: AbortSignal, byok?: Byok | null): Promise<Guide> {
   const rec = new Recorder();
   const emit: Emit = (e) => {
     rec.observe(e);
@@ -154,7 +155,7 @@ export async function runAgent(input: string, screen: Screen, cost: RunCost, raw
   emit({ type: "stage", stage: "research", status: "active" });
   const userContext = `App: ${screen.name}\nWebsite: ${screen.website}\nToday: ${today()}\n\nLive probe result:\n${probeSummary(probe)}`;
   const useFirecrawl = firecrawlConfigured() && (await firecrawlCreditsCommitted()) <= LIMITS.firecrawl.totalCredits;
-  const draft = useFirecrawl ? await researchFromPages(screen, userContext, cost, emit, signal) : await researchWithWebSearch(userContext, cost, emit, signal);
+  const draft = useFirecrawl ? await researchFromPages(screen, userContext, cost, emit, signal, byok) : await researchWithWebSearch(userContext, cost, emit, signal, byok);
 
   // Step 4: try the first steps of setup, logged out.
   emit({ type: "stage", stage: "attempt", status: "active" });
@@ -179,7 +180,7 @@ export async function runAgent(input: string, screen: Screen, cost: RunCost, raw
     const { result: decision, route: decisionRoute } = await withFallback(
       "cheap",
       (r) =>
-        client(r.provider).responses.parse(
+        clientFor(r).responses.parse(
           {
             model: r.model,
             instructions: GAPS_INSTRUCTIONS,
@@ -203,9 +204,9 @@ export async function runAgent(input: string, screen: Screen, cost: RunCost, raw
           },
           { signal },
         ),
-      { signal, ok: (x) => Boolean(x.output_parsed), label: "gaps" },
+      { signal, byok, ok: (x) => Boolean(x.output_parsed), label: "gaps" },
     );
-    cost.add(costOf(decisionRoute.model, decision.usage));
+    cost.add(ourCost(decisionRoute, decision.usage));
     const plan = decision.output_parsed;
     if (plan) {
       rec.add(plan.needMore && plan.questions.length ? `Decided to dig deeper: ${plan.why}` : `Decided no more searching was needed: ${plan.why}`);
@@ -220,7 +221,7 @@ export async function runAgent(input: string, screen: Screen, cost: RunCost, raw
       for (const p of extraPages) emit({ type: "read", title: p.title, url: p.url });
     }
   }
-  const revised = attempts.length || extraPages.length ? await revise(draft, attempts, extraPages, userContext, cost, signal) : draft.guide;
+  const revised = attempts.length || extraPages.length ? await revise(draft, attempts, extraPages, userContext, cost, signal, byok) : draft.guide;
   emit({
     type: "stage",
     stage: "gaps",
@@ -251,7 +252,7 @@ export async function runAgent(input: string, screen: Screen, cost: RunCost, raw
   const { result: audit, route: auditRoute } = await withFallback(
     "cheap",
     (r) =>
-      client(r.provider).responses.parse(
+      clientFor(r).responses.parse(
         {
           model: r.model,
           instructions: AUDIT_INSTRUCTIONS,
@@ -264,9 +265,9 @@ export async function runAgent(input: string, screen: Screen, cost: RunCost, raw
         },
         { signal },
       ),
-    { signal, ok: (x) => Boolean(x.output_parsed), label: "audit" },
+    { signal, byok, ok: (x) => Boolean(x.output_parsed), label: "audit" },
   );
-  cost.add(costOf(auditRoute.model, audit.usage));
+  cost.add(ourCost(auditRoute, audit.usage));
   if (audit.output_parsed) rec.add(`Direction check: ${audit.output_parsed.inboundReason}`);
   if (audit.output_parsed && !audit.output_parsed.inboundOAuth) {
     throw new NoThirdPartyOAuth(audit.output_parsed.inboundReason);
@@ -291,7 +292,7 @@ export async function runAgent(input: string, screen: Screen, cost: RunCost, raw
 type Draft = { guide: Guide; pages: Page[] | null };
 
 // Preferred path: our code finds and reads the docs (Firecrawl); the model writes only from that text.
-async function researchFromPages(screen: Screen, userContext: string, cost: RunCost, emit: Emit, signal: AbortSignal): Promise<Draft> {
+async function researchFromPages(screen: Screen, userContext: string, cost: RunCost, emit: Emit, signal: AbortSignal, byok?: Byok | null): Promise<Draft> {
   const { pages, credits } = await readOfficialDocs(screen.name, screen.website, signal, (query) => emit({ type: "search", query }));
   cost.firecrawlCredits += credits;
   if (!pages.length) throw new Error("No documentation pages could be read.");
@@ -301,7 +302,7 @@ async function researchFromPages(screen: Screen, userContext: string, cost: RunC
   const { result: res, route: resRoute } = await withFallback(
     "quality",
     (r) =>
-      client(r.provider).responses.parse(
+      clientFor(r).responses.parse(
         {
           model: r.model,
           instructions: `${RESEARCH_INSTRUCTIONS}\n\n${PAGES_ADDENDUM}`,
@@ -314,17 +315,32 @@ async function researchFromPages(screen: Screen, userContext: string, cost: RunC
         },
         { signal },
       ),
-    { signal, ok: (x) => Boolean(x.output_parsed), label: "research from pages" },
+    { signal, byok, ok: (x) => Boolean(x.output_parsed), label: "research from pages" },
   );
-  cost.add(costOf(resRoute.model, res.usage));
+  cost.add(ourCost(resRoute, res.usage));
   if (!res.output_parsed) throw new Error("The research step did not return a complete guide.");
   emit({ type: "stage", stage: "research", status: "done", detail: `Read ${pages.length} pages` });
   return { guide: res.output_parsed, pages };
 }
 
 // Fallback when Firecrawl isn't configured or its budget is used: OpenAI web search, capped per run.
-async function researchWithWebSearch(userContext: string, cost: RunCost, emit: Emit, signal: AbortSignal): Promise<Draft> {
-  const stream = client("openai").responses.stream(
+// Web search exists only on OpenAI: it runs on the user's OpenAI key when they brought one, and on
+// ours otherwise (a Groq-only key can't do it).
+async function researchWithWebSearch(userContext: string, cost: RunCost, emit: Emit, signal: AbortSignal, byok?: Byok | null): Promise<Draft> {
+  if (byok?.openai) {
+    const route = { provider: "openai" as const, model: MODELS.research, client: userClient("openai", byok.openai) };
+    try {
+      return await webSearchDraft(route.client, userContext, cost, emit, signal, false);
+    } catch (err) {
+      if (signal.aborted) throw err;
+      throw byokError(route, err);
+    }
+  }
+  return webSearchDraft(client("openai"), userContext, cost, emit, signal, true);
+}
+
+async function webSearchDraft(openai: OpenAI, userContext: string, cost: RunCost, emit: Emit, signal: AbortSignal, ours: boolean): Promise<Draft> {
+  const stream = openai.responses.stream(
     {
       model: MODELS.research,
       instructions: RESEARCH_INSTRUCTIONS,
@@ -347,7 +363,7 @@ async function researchWithWebSearch(userContext: string, cost: RunCost, emit: E
     }
   }
   const final = await stream.finalResponse();
-  cost.add(costOf(MODELS.research, final.usage, searches));
+  if (ours) cost.add(costOf(MODELS.research, final.usage, searches));
   if (!final.output_parsed) throw new Error("The research step did not return a complete guide.");
   emit({ type: "stage", stage: "research", status: "done", detail: `${searches} searches, ${final.output_parsed.sources.length} sources` });
   return { guide: final.output_parsed, pages: null };
@@ -355,13 +371,13 @@ async function researchWithWebSearch(userContext: string, cost: RunCost, emit: E
 
 // Second pass: fold in live attempt results and any extra pages. Only runs when there's
 // something new to add.
-async function revise(draft: Draft, attempts: Attempt[], extraPages: Page[], userContext: string, cost: RunCost, signal: AbortSignal): Promise<Guide> {
+async function revise(draft: Draft, attempts: Attempt[], extraPages: Page[], userContext: string, cost: RunCost, signal: AbortSignal, byok?: Byok | null): Promise<Guide> {
   const attemptText = attempts.map((a) => `<attempt id="${a.id}" url="${a.url}">${a.title}. Observed: ${a.observed}</attempt>`).join("\n");
   const pageText = extraPages.map((p) => `<page id="${p.id}" url="${p.url}" title="${p.title.replace(/"/g, "'")}">\n${fence(p.markdown)}\n</page>`).join("\n\n");
   const { result: res, route: resRoute } = await withFallback(
     "quality",
     (r) =>
-      client(r.provider).responses.parse(
+      clientFor(r).responses.parse(
         {
           model: r.model,
           instructions: `${RESEARCH_INSTRUCTIONS}\n\n${PAGES_ADDENDUM}\n\n${REVISE_ADDENDUM}`,
@@ -379,9 +395,9 @@ async function revise(draft: Draft, attempts: Attempt[], extraPages: Page[], use
         },
         { signal },
       ),
-    { signal, ok: (x) => Boolean(x.output_parsed), label: "revise" },
+    { signal, byok, ok: (x) => Boolean(x.output_parsed), label: "revise" },
   );
-  cost.add(costOf(resRoute.model, res.usage));
+  cost.add(ourCost(resRoute, res.usage));
   return res.output_parsed ?? draft.guide;
 }
 

@@ -1,6 +1,6 @@
 // Creates a least-privilege Postgres role for the running app (security review M5). The app then
 // connects as this role instead of the database owner: it can read and write the two tables it
-// uses, and nothing else (no DDL, no DELETE, no other schemas).
+// uses, and nothing else (no DDL, no other schemas; DELETE only where a table needs it).
 //
 // Run once with the OWNER connection: npm run create-runtime-role
 // It prints the new connection string to a local file (gitignored) for you to paste into Vercel's
@@ -40,6 +40,15 @@ async function main() {
        end if;
        if to_regclass('public.credit_daily_questions') is not null then
          grant select, insert, update on public.credit_daily_questions to app_runtime;
+       end if;
+       -- Saved API keys and self-serve account deletion (migrations/0004_api_keys.sql). Deleting a
+       -- user cascades to their sessions, accounts, ledger rows and keys.
+       if to_regclass('public.user_api_key') is not null then
+         grant select, insert, update, delete on public.user_api_key to app_runtime;
+         grant delete on public."user" to app_runtime;
+       end if;
+       if to_regclass('public.user_api_key_attempt') is not null then
+         grant select, insert, delete on public.user_api_key_attempt to app_runtime;
        end if;
      end $$`,
     "revoke create on schema public from public",

@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CopyButton } from "./ui/copy-button";
+
+// Compact sizing for the shared CopyButton (`.btn` is unlayered CSS, so these need `!`).
+export const SMALL_BTN = "!min-h-9 !px-3 !text-sm";
 
 export function ShareBar({ markdown, filename }: { markdown: string; filename: string }) {
-  const [copied, setCopied] = useState<"link" | "markdown" | null>(null);
-
-  async function copy(kind: "link" | "markdown") {
-    await navigator.clipboard.writeText(kind === "link" ? window.location.href : markdown);
-    setCopied(kind);
-    setTimeout(() => setCopied(null), 2000);
-  }
+  // The address as the reader sees it (with any #section), read once the page is in the browser.
+  const [href, setHref] = useState("");
+  useEffect(() => setHref(window.location.href.split("#")[0]), []);
 
   function download() {
     const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }));
@@ -18,21 +18,13 @@ export function ShareBar({ markdown, filename }: { markdown: string; filename: s
     URL.revokeObjectURL(url);
   }
 
-  const btn = "rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium hover:border-ink";
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={btn} onClick={() => copy("link")}>
-        {copied === "link" ? "Link copied" : "Copy link"}
-      </button>
-      <button type="button" className={btn} onClick={() => copy("markdown")}>
-        {copied === "markdown" ? "Markdown copied" : "Copy as Markdown"}
-      </button>
-      <button type="button" className={btn} onClick={download}>
+      <CopyButton text={href} label="Copy link" className={SMALL_BTN} />
+      <CopyButton text={markdown} label="Copy as Markdown" className={SMALL_BTN} />
+      <button type="button" className={`btn ${SMALL_BTN}`} onClick={download}>
         Download .md
       </button>
-      <span className="sr-only" aria-live="polite">
-        {copied ? `${copied === "link" ? "Link" : "Markdown"} copied to clipboard` : ""}
-      </span>
     </div>
   );
 }

@@ -1,13 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Guide } from "@/lib/guide-schema";
 import { EMPTY_PROFILE, defaultConfig, setupUrl, supportsSetup, type Profile } from "@/lib/setup-links";
 import { safeHref } from "@/lib/request-guard";
+import { CopyButton } from "../ui/copy-button";
+import { TextShimmer } from "../ui/text-shimmer";
 
-// `label` is what the user sees in their bubble; `content` is what the AI receives.
-type Message = { role: "user" | "assistant"; content: string; task?: "draft" | "pack"; label?: string };
+// `label` is what the user sees in their bubble; `content` is what the AI receives. `marks` are
+// where each streamed chunk began, so the newest chunks can fade in.
+type Message = { role: "user" | "assistant"; content: string; task?: "draft" | "pack"; label?: string; marks?: number[] };
+
+// What the assistant is busy producing, so the button that asked for it can show "Drafting…".
+export type Working = { kind: "draft"; title: string } | { kind: "pack" };
+
+// How many of the latest chunks are still fading in.
+const FRESH_CHUNKS = 6;
 
 // What the panel was opened to do: a question, a draft for one step, the review pack, or app setup.
 export type AssistantTask = { kind: "draft"; title: string; detail?: string } | { kind: "pack" } | { kind: "setup" };
@@ -67,6 +77,7 @@ export function ChatPanel({
   guide,
   task,
   onTaskStarted,
+  onWorking,
   costs = null,
 }: {
   open: boolean;
@@ -74,6 +85,7 @@ export function ChatPanel({
   guide: Guide;
   task: AssistantTask | null;
   onTaskStarted: () => void;
+  onWorking?: (w: Working | null) => void;
   costs?: CreditCosts | null;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -128,7 +140,7 @@ export function ChatPanel({
     return () => clearInterval(id);
   }, [busy]);
 
-  async function send(content: string, kind?: "draft" | "pack", label?: string) {
+  async function send(content: string, kind?: "draft" | "pack", label?: string, title?: string) {
     const text = content.trim();
     if (!text || busy || full) return;
     setError(null);
@@ -138,6 +150,7 @@ export function ChatPanel({
     const history: Message[] = [...messages, { role: "user", content: text, task: kind, label }];
     setMessages([...history, { role: "assistant", content: "", task: kind }]);
     setBusy(true);
+    if (kind) onWorking?.(kind === "pack" ? { kind } : { kind, title: title ?? "" });
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -155,21 +168,26 @@ export function ChatPanel({
       }
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let out = "";
+      const marks: number[] = [];
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        marks.push(out.length);
         out += value;
-        setMessages([...history, { role: "assistant", content: out, task: kind }]);
+        setMessages([...history, { role: "assistant", content: out, task: kind, marks: marks.slice(-FRESH_CHUNKS) }]);
       }
+      // Settled: drop the marks so the finished answer renders as plain text.
+      setMessages([...history, { role: "assistant", content: out, task: kind }]);
     } catch {
       setError("The connection dropped. Try again.");
     } finally {
       setBusy(false);
+      if (kind) onWorking?.(null);
     }
   }
 
   const draft = (title: string, detail?: string) =>
-    send(`Do this for me: ${title}.${detail ? ` Context from the guide: ${detail.slice(0, 300)}` : ""}`.slice(0, 480), "draft", `Do it with AI: ${title}`);
+    send(`Do this for me: ${title}.${detail ? ` Context from the guide: ${detail.slice(0, 300)}` : ""}`.slice(0, 480), "draft", `Do it with AI: ${title}`, title);
   const pack = () => send(`Build my review pack for ${guide.app.name}.`, "pack", "Build my review pack");
 
   // Start whatever the panel was opened for (e.g. "Do it with AI" on a step).
@@ -182,14 +200,34 @@ export function ChatPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, task]);
 
-  if (!open) return null;
-
   const actions = guide.agentCanDo.slice(0, 5);
 
+  // Slides in from the right on a spring (the page's MotionConfig turns the slide off under
+  // reduced motion, leaving an instant panel); the backdrop fades.
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-ink/20" />
-      <aside role="dialog" aria-modal="true" aria-label={`Chat about ${guide.app.name}`} className="relative flex h-full w-full flex-col bg-surface shadow-2xl sm:w-[30rem]">
+    <AnimatePresence>
+      {open && (
+    <motion.div key="chat" className="fixed inset-0 z-50 flex justify-end">
+      <motion.button
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="absolute inset-0 bg-ink/20"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.22, ease: "easeOut" }}
+      />
+      <motion.aside
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Chat about ${guide.app.name}`}
+        className="relative flex h-full w-full flex-col bg-surface shadow-2xl sm:w-[30rem]"
+        initial={{ x: "100%" }}
+        animate={{ x: 0 }}
+        exit={{ x: "100%", transition: { type: "spring", stiffness: 520, damping: 50 } }}
+        transition={{ type: "spring", stiffness: 340, damping: 34, mass: 0.9 }}
+      >
         <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div>
             <h2 className="font-display text-lg font-semibold">Chat about this guide</h2>
@@ -249,11 +287,9 @@ export function ChatPanel({
                   <div key={i}>
                     <div className="text-sm leading-relaxed [overflow-wrap:anywhere] text-ink">
                       {m.content ? (
-                        <Formatted text={m.content} sources={guide.sources} />
+                        <Formatted text={m.content} sources={guide.sources} marks={m.marks} />
                       ) : busy && i === messages.length - 1 ? (
-                        <span className="text-muted">
-                          {m.task ? `Drafting… this usually takes 30–40 seconds · ${elapsed}s` : "Reading the guide…"}
-                        </span>
+                        <TextShimmer>{m.task ? `Drafting… this usually takes 30–40 seconds · ${elapsed}s` : "Reading the guide…"}</TextShimmer>
                       ) : null}
                     </div>
                     {m.task && m.content && !(busy && i === messages.length - 1) && <ResultActions text={m.content} filename={`${guide.app.slug}-${m.task === "pack" ? "review-pack" : "draft"}.md`} />}
@@ -311,21 +347,29 @@ export function ChatPanel({
             </button>
           </div>
         </form>
-      </aside>
-    </div>
+      </motion.aside>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
 // Answers are plain text with "-" or "1." lists. Lists render as real lists; everything else keeps
 // its line breaks. No HTML is ever interpreted.
-function Formatted({ text, sources }: { text: string; sources: Guide["sources"] }) {
-  const blocks: { list: "ul" | "ol" | null; lines: string[] }[] = [];
+// While an answer streams, `marks` holds where its latest chunks began; text from those points
+// renders in spans that fade in once (keyed by their start, so each chunk animates only when it
+// first appears).
+function Formatted({ text, sources, marks }: { text: string; sources: Guide["sources"]; marks?: number[] }) {
+  const blocks: { list: "ul" | "ol" | null; lines: { body: string; at: number }[] }[] = [];
+  let at = 0;
   for (const line of text.split("\n")) {
     const kind = /^\s*[-*•]\s+/.test(line) ? "ul" : /^\s*\d{1,2}[.)]\s+/.test(line) ? "ol" : null;
-    const body = kind ? line.replace(/^\s*([-*•]|\d{1,2}[.)])\s+/, "") : line;
+    const prefix = kind ? (line.match(/^\s*([-*•]|\d{1,2}[.)])\s+/)?.[0].length ?? 0) : 0;
+    const body = line.slice(prefix);
     const last = blocks.at(-1);
-    if (last && last.list === kind && (kind || body.trim())) last.lines.push(body);
-    else blocks.push({ list: kind, lines: [body] });
+    if (last && last.list === kind && (kind || body.trim())) last.lines.push({ body, at: at + prefix });
+    else blocks.push({ list: kind, lines: [{ body, at: at + prefix }] });
+    at += line.length + 1;
   }
   return (
     <div className="space-y-2">
@@ -334,13 +378,13 @@ function Formatted({ text, sources }: { text: string; sources: Guide["sources"] 
           <b.list key={i} className={`space-y-1 pl-5 ${b.list === "ul" ? "list-disc" : "list-decimal"} marker:text-muted`}>
             {b.lines.map((l, j) => (
               <li key={j}>
-                <WithCitations text={l} sources={sources} />
+                <WithCitations text={l.body} at={l.at} marks={marks} sources={sources} />
               </li>
             ))}
           </b.list>
-        ) : b.lines.join("").trim() ? (
+        ) : b.lines.map((l) => l.body).join("").trim() ? (
           <p key={i} className="whitespace-pre-wrap">
-            <WithCitations text={b.lines.join("\n")} sources={sources} />
+            <WithCitations text={b.lines.map((l) => l.body).join("\n")} at={b.lines[0].at} marks={marks} sources={sources} />
           </p>
         ) : null,
       )}
@@ -348,17 +392,43 @@ function Formatted({ text, sources }: { text: string; sources: Guide["sources"] 
   );
 }
 
+// Splits `text` (which starts at offset `at` in the whole answer) at the chunk marks; pieces from
+// the latest chunks get the fade.
+function Chunks({ text, at, marks }: { text: string; at: number; marks?: number[] }): ReactNode {
+  if (!marks?.length) return text;
+  const end = at + text.length;
+  const bounds = [at, ...marks.filter((m) => m > at && m < end), end];
+  return bounds.slice(0, -1).map((start, k) => {
+    const piece = text.slice(start - at, bounds[k + 1] - at);
+    return start >= marks[0] ? (
+      <span key={start} className="og-chunk">
+        {piece}
+      </span>
+    ) : (
+      <Fragment key={start}>{piece}</Fragment>
+    );
+  });
+}
+
 // Turns "[3]" citations into links to the source. The title and site show as a native tooltip,
 // which can't be clipped by the scrolling chat panel.
-function WithCitations({ text, sources }: { text: string; sources: Guide["sources"] }) {
+function WithCitations({ text, sources, at = 0, marks }: { text: string; sources: Guide["sources"]; at?: number; marks?: number[] }) {
   const parts = text.split(/(\[\d{1,2}\])/g);
+  let offset = at;
   return (
     <>
       {parts.map((part, i) => {
+        const start = offset;
+        offset += part.length;
         const m = part.match(/^\[(\d{1,2})\]$/);
         const src = m ? sources[Number(m[1]) - 1] : undefined;
         const href = src ? safeHref(src.url) : undefined;
-        if (!src || !href) return <span key={i}>{part}</span>;
+        if (!src || !href)
+          return (
+            <span key={i}>
+              <Chunks text={part} at={start} marks={marks} />
+            </span>
+          );
         const host = new URL(href).hostname.replace(/^www\./, "");
         return (
           <a key={i} href={href} target="_blank" rel="noreferrer" title={`${src.title} (${host})`} aria-label={`Source ${m![1]}: ${src.title}`} className="text-cobalt underline decoration-cobalt/30 underline-offset-2 hover:decoration-cobalt">
@@ -419,24 +489,13 @@ function Action({ title, hint, cost, onClick }: { title: string; hint?: string; 
 }
 
 function ResultActions({ text, filename }: { text: string; filename: string }) {
-  const [copied, setCopied] = useState(false);
-  const btn = "rounded-md border border-line px-2 py-1 text-xs font-medium hover:border-ink";
+  const btn = "!min-h-7 !gap-1.5 !rounded-md !border-line !px-2 !text-xs hover:!border-ink";
   return (
     <div className="mt-2 flex gap-2">
+      <CopyButton text={text} className={btn} />
       <button
         type="button"
-        className={btn}
-        onClick={async () => {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        }}
-      >
-        {copied ? "Copied" : "Copy"}
-      </button>
-      <button
-        type="button"
-        className={btn}
+        className={`btn ${btn}`}
         onClick={() => {
           const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
           Object.assign(document.createElement("a"), { href: url, download: filename }).click();

@@ -1,7 +1,7 @@
-// Non-streaming "answer from this guide" for integrations (Slack). Same model, prompt, context
-// and spend ledger as the in-page chat.
-import OpenAI from "openai";
-import { LIMITS, MODELS, costOf, generationEnabled } from "./agent/config";
+// Non-streaming "answer from this guide" for integrations (Slack, MCP). Same prompt, context and
+// spend ledger as the in-page chat.
+import { client, groqSafe, withFallback } from "./ai";
+import { LIMITS, costOf, generationEnabled } from "./agent/config";
 import { CHAT_INSTRUCTIONS } from "./agent/prompts";
 import { reserveChat, settleRun } from "./db";
 import { guideContext } from "./guide-text";
@@ -14,18 +14,26 @@ export async function answerFromGuide(guide: Guide, question: string, ipHash: st
   if (!reservation.ok) return { ok: false, error: "The question limit has been reached for now. Open the guide instead." };
   let usd = 0;
   try {
-    const res = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 1 }).responses.create(
-      {
-        model: MODELS.research,
-        instructions: `${CHAT_INSTRUCTIONS}\n\n${guideContext(guide)}`,
-        input: [{ role: "user", content: q }],
-        reasoning: { effort: "minimal" },
-        max_output_tokens: LIMITS.chat.maxOutputTokens,
-        store: false,
-      },
-      { signal: AbortSignal.timeout(45_000) },
+    const signal = AbortSignal.timeout(45_000);
+    // A quick answer: Groq first, OpenAI if Groq fails.
+    const { result: res, route } = await withFallback(
+      "answer",
+      (r) =>
+        client(r.provider).responses.create(
+          {
+            model: r.model,
+            instructions: `${CHAT_INSTRUCTIONS}\n\n${guideContext(guide)}`,
+            input: [{ role: "user", content: q }],
+            reasoning: { effort: "minimal" },
+            max_output_tokens: LIMITS.chat.maxOutputTokens,
+            store: false,
+            ...groqSafe(r, "minimal"),
+          },
+          { signal },
+        ),
+      { signal, ok: (x) => Boolean(x.output_text?.trim()), label: "answer" },
     );
-    usd = costOf(MODELS.research, res.usage);
+    usd = costOf(route.model, res.usage);
     await settleRun(reservation.runId, usd, "answered", guide.app.slug);
     return { ok: true, text: res.output_text.replace(/\s*—\s*/g, ", ") };
   } catch (err) {

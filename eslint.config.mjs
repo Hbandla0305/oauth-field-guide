@@ -18,6 +18,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Agent worktrees live here with their own builds; they are linted in their own checkout.
+      ".claude/**",
     ],
   },
 ];

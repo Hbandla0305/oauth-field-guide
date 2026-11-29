@@ -10,6 +10,7 @@ import { TextLoop } from "@/components/ui/text-loop";
 import { TextShimmer } from "@/components/ui/text-shimmer";
 import { Typewriter } from "@/components/typewriter";
 import { TIPS } from "@/lib/tips";
+import { safeHref } from "@/lib/request-guard";
 
 export type StageState = { status: "pending" | "active" | "done"; detail?: string };
 export type PageRead = { title: string; url: string };
@@ -403,7 +404,7 @@ function Findings({ stages, searches, reads, researching, finished }: { stages: 
               <AnimatePresence initial={false}>
                 {newestReads.map((r) => (
                   <motion.li key={r.url} initial={enter} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="min-w-0">
-                    <a href={r.url} target="_blank" rel="noreferrer" className="block truncate text-ink hover:text-person hover:underline hover:decoration-line-2 hover:underline-offset-4">
+                    <a href={safeHref(r.url)} target="_blank" rel="noreferrer" className="block truncate text-ink hover:text-person hover:underline hover:decoration-line-2 hover:underline-offset-4">
                       {r.title}
                     </a>
                     <span className="measured block truncate text-sm text-muted">{host(r.url)}</span>

@@ -6,6 +6,7 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { emailConfigured, sendEmail, signInCodeEmail } from "./email";
+import { grantSignup } from "./credits";
 import { headers } from "next/headers";
 import { SITE_URL } from "./site";
 
@@ -30,6 +31,13 @@ export function enabledProviders(): ProviderId[] {
 
 export function authConfigured(): boolean {
   return Boolean(dbUrl() && process.env.BETTER_AUTH_SECRET);
+}
+
+// Accounts are live once people can actually sign in: Better Auth is set up AND at least one sign-in
+// method (a social provider or email codes) is on. Credits and the sign-in requirement for AI
+// features key off this, not authConfigured(), so a secret set ahead of time changes nothing.
+export function accountsLive(): boolean {
+  return authConfigured() && (enabledProviders().length > 0 || emailSignInEnabled());
 }
 
 function socialProviders(): NonNullable<BetterAuthOptions["socialProviders"]> {
@@ -65,6 +73,21 @@ function build() {
     // No passwords are ever stored: social sign-in, or a one-time code by email.
     emailAndPassword: { enabled: false },
     socialProviders: socialProviders(),
+    // Sign-up grants the starting credits (once per account: the ledger's unique index makes a
+    // repeat a no-op). A failure is logged and never blocks sign-up.
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
+            try {
+              await grantSignup(user.id);
+            } catch (e) {
+              console.error("signup credit grant failed", { userId: user.id, error: e instanceof Error ? e.message : e });
+            }
+          },
+        },
+      },
+    },
     // Provider tokens are stored encrypted (keyed off BETTER_AUTH_SECRET), not in plain text.
     account: { encryptOAuthTokens: true },
     // Counts live in the database: on serverless, in-memory limits reset per instance and barely

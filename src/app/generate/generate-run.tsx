@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { AgentEvent } from "@/lib/agent/pipeline";
@@ -38,6 +39,7 @@ function LiveRun() {
   const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState(false);
   const [cachedHit, setCachedHit] = useState(false);
+  const [gate, setGate] = useState<{ kind: "signin" } | { kind: "credits"; message: string } | null>(null);
 
   // Only start automatically when the visit came from our own pages. A link from another site
   // asks for a click first, so other sites can't trigger paid research on visitors' behalf.
@@ -118,6 +120,9 @@ function LiveRun() {
             setCachedHit(true);
             return handle({ type: "done", slug: body.slug, cached: true });
           }
+          // Accounts switched on: new research needs sign-in (401) and credits (402).
+          if (res.status === 401) return setGate({ kind: "signin" });
+          if (res.status === 402) return setGate({ kind: "credits", message: body.error ?? "You're out of credits." });
           return setError(body.error ?? "Something went wrong. Try again.");
         }
         const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -150,6 +155,33 @@ function LiveRun() {
   }
 
   if (!app) return <NoApp />;
+
+  if (gate) {
+    const next = `/generate?app=${encodeURIComponent(app)}`;
+    return (
+      <section role="alert" className="mx-auto max-w-xl py-20">
+        <p className="font-mono text-xs tracking-wide text-muted uppercase">Research a new app · {app}</p>
+        {gate.kind === "signin" ? (
+          <>
+            <h1 className="mt-3 text-3xl tracking-tight">Sign in to research {app}</h1>
+            <p className="mt-3 text-muted">Every guide stays free to read. Researching a new app uses the AI, which needs an account; new accounts start with free credits.</p>
+            <Link href={`/signin?next=${encodeURIComponent(next)}`} className="btn btn-primary mt-6">
+              Sign in
+            </Link>
+          </>
+        ) : (
+          <>
+            <h1 className="mt-3 text-3xl tracking-tight">You&rsquo;re out of credits</h1>
+            <p className="mt-3 text-muted">{gate.message.replace(/^You're out of credits\.\s*/, "")}</p>
+            <p className="mt-2 text-muted">Coming soon: bring your own AI key and research for free.</p>
+            <Link href="/" className="btn mt-6">
+              Browse existing guides
+            </Link>
+          </>
+        )}
+      </section>
+    );
+  }
 
   return <ResearchView app={app} stages={stages} searches={searches} reads={reads} error={error} elapsed={elapsed} finished={finished} cachedHit={cachedHit} />;
 }

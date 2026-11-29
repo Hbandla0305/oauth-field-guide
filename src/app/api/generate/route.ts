@@ -3,6 +3,8 @@ import { startGeneration, clientIp } from "@/lib/generation";
 import { getRunStatus } from "@/lib/db";
 import { crossSiteRefusal } from "@/lib/request-guard";
 import type { AgentEvent } from "@/lib/agent/pipeline";
+import { accountsLive, getSession } from "@/lib/auth";
+import { signInPath } from "@/lib/credits";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -11,9 +13,13 @@ export async function POST(req: NextRequest) {
   const refused = crossSiteRefusal(req);
   if (refused) return refused;
   const body = await req.json().catch(() => null);
-  const start = await startGeneration(body?.app, clientIp(req.headers));
+  // With sign-in set up, new research needs an account and 3 credits; an existing guide stays free
+  // for everyone. Without it, nothing changes (anonymous, per-IP limits).
+  const account = accountsLive() ? { userId: (await getSession())?.user.id ?? null } : undefined;
+  const start = await startGeneration(body?.app, clientIp(req.headers), account);
 
   if (start.kind === "invalid") return Response.json({ error: start.message }, { status: 400 });
+  if (start.kind === "signin") return Response.json({ error: start.message, signIn: signInPath(`/generate?app=${encodeURIComponent(start.input)}`) }, { status: 401 });
   if (start.kind === "cached") return Response.json({ slug: start.slug, cached: true });
   if (start.kind === "refused") return Response.json({ error: start.message }, { status: start.status });
 

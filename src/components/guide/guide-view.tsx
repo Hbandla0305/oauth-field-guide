@@ -7,7 +7,7 @@ import { DIFFICULTY, DifficultyBadge } from "../difficulty";
 import { EvidenceLegend, EvidenceTag, EVIDENCE, type SourceIndex } from "../evidence";
 import { InfoTip } from "../info-tip";
 import { ShareBar } from "../share-bar";
-import { ChatPanel, type AssistantTask } from "./chat-panel";
+import { ChatPanel, type AssistantTask, type CreditCosts } from "./chat-panel";
 import { ResearchTrail } from "./research-trail";
 import { OnThisPage } from "./on-this-page";
 import { ErrorBoundary } from "../error-boundary";
@@ -45,7 +45,7 @@ export const OWNER = {
   wait: { label: "Provider review", cls: "border border-line text-muted", hint: "Nothing to do but wait for the provider." },
 } as const;
 
-export function GuideView({ guide, markdown }: { guide: Guide; markdown: string }) {
+export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guide; markdown: string; creditCosts?: CreditCosts | null }) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatTask, setChatTask] = useState<AssistantTask | null>(null);
   const doWithAI = (task: AssistantTask) => {
@@ -196,7 +196,7 @@ export function GuideView({ guide, markdown }: { guide: Guide; markdown: string 
           ) : null
         }
       >
-        <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} guide={guide} task={chatTask} onTaskStarted={() => setChatTask(null)} />
+        <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} guide={guide} task={chatTask} onTaskStarted={() => setChatTask(null)} costs={creditCosts} />
       </ErrorBoundary>
     </>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Guide } from "@/lib/guide-schema";
 import { EMPTY_PROFILE, defaultConfig, setupUrl, supportsSetup, type Profile } from "@/lib/setup-links";
@@ -10,6 +11,15 @@ type Message = { role: "user" | "assistant"; content: string; task?: "draft" | "
 
 // What the panel was opened to do: a question, a draft for one step, the review pack, or app setup.
 export type AssistantTask = { kind: "draft"; title: string; detail?: string } | { kind: "pack" } | { kind: "setup" };
+
+// Credit prices, passed from the server page only when accounts are switched on (null otherwise,
+// and then nothing about credits shows).
+export type CreditCosts = { draft: number; pack: number; freeQuestionsPerDay: number };
+
+// Why the last request was turned away before any AI ran: not signed in, or out of credits.
+type Gate = { kind: "signin" } | { kind: "credits"; message: string };
+
+const credits = (n: number) => `${n} credit${n === 1 ? "" : "s"}`;
 
 const MAX_MESSAGES = 8;
 const PROFILE_KEY = "oauth-guide:profile";
@@ -42,11 +52,26 @@ function useProfile(): [Profile, (p: Profile) => void] {
   ];
 }
 
-export function ChatPanel({ open, onClose, guide, task, onTaskStarted }: { open: boolean; onClose: () => void; guide: Guide; task: AssistantTask | null; onTaskStarted: () => void }) {
+export function ChatPanel({
+  open,
+  onClose,
+  guide,
+  task,
+  onTaskStarted,
+  costs = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  guide: Guide;
+  task: AssistantTask | null;
+  onTaskStarted: () => void;
+  costs?: CreditCosts | null;
+}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gate, setGate] = useState<Gate | null>(null);
   const [view, setView] = useState<"main" | "setup">("main");
   const [profile, setProfile] = useProfile();
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -82,6 +107,7 @@ export function ChatPanel({ open, onClose, guide, task, onTaskStarted }: { open:
     const text = content.trim();
     if (!text || busy || full) return;
     setError(null);
+    setGate(null);
     setInput("");
     setView("main");
     const history: Message[] = [...messages, { role: "user", content: text, task: kind, label }];
@@ -97,7 +123,9 @@ export function ChatPanel({ open, onClose, guide, task, onTaskStarted }: { open:
         const body = await res.json().catch(() => ({}));
         setMessages(history.slice(0, -1));
         if (!kind) setInput(text);
-        setError(body.error ?? "That request couldn't be completed. Try again.");
+        if (res.status === 401) setGate({ kind: "signin" });
+        else if (res.status === 402) setGate({ kind: "credits", message: body.error ?? "You're out of credits." });
+        else setError(body.error ?? "That request couldn't be completed. Try again.");
         return;
       }
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -162,14 +190,16 @@ export function ChatPanel({ open, onClose, guide, task, onTaskStarted }: { open:
                       {supportsSetup(guide.app.slug) && (
                         <Action title={`Create the ${guide.app.name} app for me`} hint="Builds the app's configuration and opens the console pre-filled. You review and press Create." onClick={() => setView("setup")} />
                       )}
-                      <Action title="Build my review pack" hint="Scope justifications, privacy policy section, demo script and reviewer instructions, ready to download." onClick={pack} />
+                      <Action title="Build my review pack" hint="Scope justifications, privacy policy section, demo script and reviewer instructions, ready to download." cost={costs?.pack} onClick={pack} />
                       {actions.map((a) => (
-                        <Action key={a} title={a} onClick={() => draft(a)} />
+                        <Action key={a} title={a} cost={costs?.draft} onClick={() => draft(a)} />
                       ))}
                     </ul>
                   </section>
                   <section>
-                    <h3 className="text-sm font-medium">Or ask a question</h3>
+                    <h3 className="text-sm font-medium">
+                      Or ask a question{costs && <span className="ml-1.5 font-normal text-muted">free, {costs.freeQuestionsPerDay} a day</span>}
+                    </h3>
                     <ul className="mt-2 space-y-2">
                       {questions(guide).map((q) => (
                         <li key={q}>
@@ -209,6 +239,7 @@ export function ChatPanel({ open, onClose, guide, task, onTaskStarted }: { open:
                   {error}
                 </p>
               )}
+              {gate && <GateNotice gate={gate} />}
               {full && <p className="text-sm text-muted">This conversation has reached its limit. Close and reopen the panel to start a new one.</p>}
               {messages.length > 0 && !busy && !full && (
                 <button type="button" onClick={() => setMessages([])} className="text-sm text-muted underline underline-offset-2 hover:text-ink">
@@ -313,17 +344,43 @@ function WithCitations({ text, sources }: { text: string; sources: Guide["source
   );
 }
 
-function Action({ title, hint, onClick }: { title: string; hint?: string; onClick: () => void }) {
+// Turned away before any AI ran. Amber: the next move is the person's (sign in, or wait for keys).
+function GateNotice({ gate }: { gate: Gate }) {
+  const [next, setNext] = useState("/");
+  useEffect(() => setNext(`${window.location.pathname}${window.location.search}`), []);
+  return (
+    <div role="alert" className="rounded-lg border border-person/30 bg-accent-soft px-3.5 py-3 text-sm">
+      {gate.kind === "signin" ? (
+        <>
+          <p className="font-medium">Sign in to use the assistant</p>
+          <p className="mt-0.5 text-muted">Guides stay free to read. The AI needs an account, and new accounts start with free credits.</p>
+          <Link href={`/signin?next=${encodeURIComponent(next)}`} className="btn btn-primary mt-3 min-h-9 px-4 text-sm">
+            Sign in
+          </Link>
+        </>
+      ) : (
+        <>
+          <p className="font-medium">You&rsquo;re out of credits</p>
+          <p className="mt-0.5 text-muted">{gate.message.replace(/^You're out of credits\.\s*/, "")}</p>
+          <p className="mt-1.5 text-muted">Coming soon: bring your own AI key and use the assistant for free.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Action({ title, hint, cost, onClick }: { title: string; hint?: string; cost?: number; onClick: () => void }) {
   return (
     <li>
       <button type="button" onClick={onClick} className="group flex w-full items-start gap-3 rounded-lg border border-trivial/30 bg-trivial-bg/40 px-3 py-2.5 text-left hover:border-trivial">
         <span aria-hidden className="mt-0.5 text-trivial">
           ▶
         </span>
-        <span>
+        <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{title}</span>
           {hint && <span className="mt-0.5 block text-xs text-muted">{hint}</span>}
         </span>
+        {cost != null && <span className="mt-0.5 shrink-0 font-mono text-xs text-person">for {credits(cost)}</span>}
       </button>
     </li>
   );

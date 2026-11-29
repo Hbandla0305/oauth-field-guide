@@ -13,6 +13,9 @@ import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60;
 
+// Title and description come from the layout; resolved against metadataBase.
+export const metadata = { alternates: { canonical: "/" } };
+
 // The providers the hero can switch between, with a short label for the chip.
 const HERO: [slug: string, label: string][] = [
   ["google", "Google"],

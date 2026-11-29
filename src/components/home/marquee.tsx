@@ -31,11 +31,12 @@ function Item({ g, copy }: { g: MarqueeItem; copy?: boolean }) {
   );
 }
 
-function Row({ items, reverse, className }: { items: MarqueeItem[]; reverse?: boolean; className?: string }) {
+// One row: the list and its copy. `order` places them in the single phone track (A, B, A copy, B copy).
+function Row({ items, reverse, order }: { items: MarqueeItem[]; reverse?: boolean; order: [number, number] }) {
   return (
-    <div className={`marquee py-1 ${className ?? ""}`}>
-      <div className="marquee-track" data-reverse={reverse ? "" : undefined} style={{ "--marquee-duration": `${items.length * 3.2}s` } as CSSProperties}>
-        <ul className="marquee-list flex shrink-0">
+    <div className="marquee-row">
+      <div className="marquee-row-track" data-reverse={reverse ? "" : undefined} style={{ "--row-duration": `${items.length * 3.2}s` } as CSSProperties}>
+        <ul className="marquee-list flex shrink-0" style={{ order: order[0] }}>
           {items.map((g) => (
             <li key={g.slug} className="flex">
               <Item g={g} />
@@ -43,7 +44,7 @@ function Row({ items, reverse, className }: { items: MarqueeItem[]; reverse?: bo
           ))}
         </ul>
         {/* The second copy makes the loop seamless. Hidden from assistive tech and the tab order. */}
-        <ul aria-hidden className="marquee-dup flex shrink-0">
+        <ul aria-hidden className="marquee-dup flex shrink-0" style={{ order: order[1] }}>
           {items.map((g) => (
             <li key={g.slug} className="flex">
               <Item g={g} copy />
@@ -56,15 +57,18 @@ function Row({ items, reverse, className }: { items: MarqueeItem[]; reverse?: bo
 }
 
 // Every library provider, drifting past with its any-user wait. Two rows in opposite directions on
-// wide screens, one on phones. Pauses on hover, on focus and with the button; reduced motion gets
-// a still, wrapped list.
+// wide screens, one on phones (the same lists, so the page carries each provider only twice).
+// Pauses on hover, on focus and with the button; reduced motion gets a still, wrapped sample.
 export function Marquee({ items }: { items: MarqueeItem[] }) {
   const half = Math.ceil(items.length / 2);
   return (
     <div data-marquee className="flex flex-col gap-2">
-      <Row items={items.slice(0, half)} className="hidden md:block" />
-      <Row items={items.slice(half)} reverse className="hidden md:block" />
-      <Row items={items} className="md:hidden" />
+      <div className="marquee py-1">
+        <div className="marquee-track" style={{ "--marquee-duration": `${items.length * 3.2}s` } as CSSProperties}>
+          <Row items={items.slice(0, half)} order={[1, 3]} />
+          <Row items={items.slice(half)} reverse order={[2, 4]} />
+        </div>
+      </div>
       <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-3 px-5 pt-2 text-sm text-muted sm:px-8">
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span>Any-user wait, by difficulty:</span>

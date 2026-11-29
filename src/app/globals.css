@@ -251,6 +251,8 @@ h1, h2, h3 {
 @keyframes marquee {
   to { transform: translateX(-50%); }
 }
+/* One set of lists serves both layouts. Phones: the two rows dissolve (display: contents) into one
+   long track ordered A, B, A copy, B copy. Wider: each row is its own track, the second reversed. */
 .marquee {
   overflow: hidden;
   mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
@@ -258,18 +260,29 @@ h1, h2, h3 {
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee var(--marquee-duration, 160s) linear infinite;
+  animation: marquee var(--marquee-duration, 320s) linear infinite;
 }
-.marquee-track[data-reverse] { animation-direction: reverse; }
-.marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track,
-[data-paused] .marquee-track { animation-play-state: paused; }
+.marquee-row, .marquee-row-track { display: contents; }
+@media (min-width: 768px) {
+  .marquee { overflow: visible; mask-image: none; }
+  .marquee-track { flex-direction: column; gap: 0.5rem; width: auto; animation: none; }
+  .marquee-row { display: block; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+  .marquee-row-track { display: flex; width: max-content; animation: marquee var(--row-duration, 160s) linear infinite; }
+  .marquee-row-track[data-reverse] { animation-direction: reverse; }
+}
+.marquee:hover :is(.marquee-track, .marquee-row-track),
+.marquee:focus-within :is(.marquee-track, .marquee-row-track),
+[data-paused] :is(.marquee-track, .marquee-row-track) { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .marquee { mask-image: none; }
-  .marquee-track { animation: none; width: auto; }
+  .marquee, .marquee-row { mask-image: none; }
+  .marquee-track, .marquee-row-track { animation: none; width: auto; flex-direction: column; row-gap: 0.5rem; }
   .marquee-dup { display: none; }
   /* Still and wrapped, capped to a sample: the full list is in the search just below. */
   .marquee-list { flex-wrap: wrap; justify-content: center; row-gap: 0.5rem; flex-shrink: 1; }
+  .marquee-list > li:nth-child(n + 9) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 768px) {
+  .marquee-list > li:nth-child(n + 9) { display: flex; }
   .marquee-list > li:nth-child(n + 17) { display: none; }
 }
 

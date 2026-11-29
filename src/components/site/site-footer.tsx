@@ -3,6 +3,7 @@ import { ShowTipsButton } from "@/components/page-tour";
 import { ModeSwitch } from "@/components/ui/mode-switch";
 import { LIBRARY } from "@/lib/guides";
 import { popularity } from "@/lib/popular";
+import { CURRENT_VERSION } from "@/lib/releases";
 import { CONTACT, PRODUCT, REPO, type NavItem } from "./nav";
 import { Wordmark } from "./wordmark";
 
@@ -15,6 +16,7 @@ const POPULAR_GUIDES: NavItem[] = [...LIBRARY]
 const RESOURCES: NavItem[] = [
   { href: `${REPO}/blob/main/docs/VERIFICATION.md`, label: "How guides are checked", description: "", external: true },
   { href: REPO, label: "Source on GitHub", description: "", external: true },
+  { href: "/releases", label: "Release notes", description: "" },
   { href: "/use#slack", label: "Use in Slack", description: "" },
   { href: "/use#claude-code", label: "MCP server", description: "" },
 ];
@@ -74,7 +76,12 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1360px] flex-col gap-2 px-5 py-6 text-sm text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-8">
-          <p>© 2026 OAuth Pilot</p>
+          <p>
+            © 2026 OAuth Pilot ·{" "}
+            <Link href="/releases" className="measured underline decoration-line-2 underline-offset-4 hover:text-person" aria-label={`Version ${CURRENT_VERSION}, release notes`}>
+              v{CURRENT_VERSION}
+            </Link>
+          </p>
           <p>Guides are free and open source.</p>
           <p>
             Built by{" "}

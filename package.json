@@ -1,6 +1,6 @@
 {
   "name": "oauth-setup-guides",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -25,7 +25,8 @@
     "create-runtime-role": "tsx --env-file=.env.local scripts/create-runtime-role.ts",
     "review-sheet": "tsx scripts/review-sheet.ts",
     "mark-reviewed": "tsx scripts/mark-reviewed.ts",
-    "ai-smoke": "tsx --env-file=.env.local scripts/ai-smoke.ts"
+    "ai-smoke": "tsx --env-file=.env.local scripts/ai-smoke.ts",
+    "check-version": "tsx scripts/check-version.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.1",

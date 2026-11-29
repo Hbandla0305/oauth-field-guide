@@ -1,0 +1,45 @@
+/* Release notes collapsibles. Native <details>, so they open and close without scripts. Where the
+   browser can animate to `auto` (interpolate-size, ::details-content), the body also eases its
+   height and fades in. Reduced motion keeps the plain instant toggle. */
+
+.release-notes summary {
+  list-style: none;
+  cursor: pointer;
+}
+.release-notes summary::-webkit-details-marker {
+  display: none;
+}
+
+.release-chevron {
+  transition: transform 240ms var(--ease-out-expo);
+}
+.release-notes details[open] > summary .release-chevron {
+  transform: rotate(90deg);
+}
+
+@supports (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    .release-notes {
+      interpolate-size: allow-keywords;
+    }
+    .release-notes details::details-content {
+      block-size: 0;
+      opacity: 0;
+      overflow-y: clip;
+      transition:
+        block-size 360ms var(--ease-out-expo),
+        opacity 260ms var(--ease-out-expo),
+        content-visibility 360ms allow-discrete;
+    }
+    .release-notes details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .release-chevron {
+    transition: none;
+  }
+}

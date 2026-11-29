@@ -16,6 +16,7 @@ export const PRODUCT: NavItem[] = [
 export const RESOURCES: NavItem[] = [
   { href: `${REPO}/blob/main/docs/VERIFICATION.md`, label: "How guides are checked", description: "Agent research, a second-agent fact check, then a person.", external: true },
   { href: REPO, label: "Source on GitHub", description: "Every guide and every line of the app, in the open.", external: true },
+  { href: "/releases", label: "Release notes", description: "What changed for you, release by release." },
   { href: "/privacy", label: "Privacy", description: "What we collect, why, and how to delete it." },
   { href: "/terms", label: "Terms", description: "The rules for using OAuth Pilot." },
 ];

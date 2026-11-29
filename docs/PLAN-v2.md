@@ -1,6 +1,6 @@
-# OAuth Guide v2 — from take-home to product
+# OAuth Pilot plan: from take-home to product
 
-Status: draft for sign-off · 2026-11-29
+Status: living plan. Last updated 2026-11-29 (after the end-to-end code and security review).
 
 ## Goal
 
@@ -12,14 +12,29 @@ track approval to "any user can connect". And do all of that from their editor t
 
 | Topic | Decision |
 |---|---|
-| Identity | Neutral subdomain `oauth.hrudvibandla.com`, all Composio framing removed, 301 from the old host |
-| Sign-in | Better Auth on the existing Neon DB, GitHub + Google (basic profile scopes only) |
-| AI keys | Bring your own key (BYOK): OpenAI, Anthropic, Google Gemini, OpenRouter, Groq |
+| Identity | OAuth Pilot at `oauthpilot.hrudvibandla.com`, all Composio framing removed, 301 from the old hosts |
+| Sign-in | Better Auth on the existing Neon DB: Google and email code live; GitHub set up later (basic profile scopes only) |
+| Your own AI provider | Bring your own key (BYOK). Runs today: OpenAI, Anthropic (Claude), Groq. Saved but not yet used: Gemini, OpenRouter |
 | Anonymous | Read every guide in full (keeps SEO, no cloaking). AI buttons stay visible but open sign-up |
-| Credits | Google sign-up grants 5 credits. Then: own key = free, or buy credit packs (Stripe) to use our AI |
+| Credits | Any new account gets 5 credits once. Then: own AI provider = free, or credit packs / $19 Project pass (waitlist until Stripe) |
 | Design | "Playful precision", kept simple: smart components in details and key sections; refs Raycast, Linear, Vercel/Geist, Stripe docs; light + dark following system; must not look like a generic AI-built site |
 | Outreach | Drafts first (open pre-filled in Gmail/Outlook, no permissions). Gmail one-click send after Google verifies `gmail.send` |
 | Agensi pricing | Decide later |
+
+## Where we are (2026-11-29)
+
+| Phase | Status |
+|---|---|
+| P0 Rebrand + SEO | Done (guide pages are rendered per request; ISR dropped because it cached 404s) |
+| P1 Design + landing | Done (Hallmark console theme, pilot core brand, release notes at 1.1.0) |
+| P2 Accounts, credits, key vault | Mostly done. Missing: checklist progress in the account, personal API tokens, Stripe, removing the global budget (in S) |
+| S Security hardening | In progress (three PRs, see below) |
+| P3 Engine v2 | Partial: OpenAI/Groq/Claude routing done. Time model, harness and actions not started |
+| P4 to P6 | Not started |
+
+Honest gap in the product today: every guide's headline wait is a single range written by the
+model. Of the 110 library guides, 0 production waits are tested, 18 cite a source and 92 are
+inferred or unverified. The engine work below fixes that before anything else is built on top.
 
 ## Evidence we're building on
 
@@ -101,32 +116,111 @@ provider pages it reads.
   - **Done (BYOK + account page):** `migrations/0004_api_keys.sql` + `src/lib/key-vault.ts`. Keys
     for OpenAI, Anthropic, Gemini, OpenRouter, Groq: AES-256-GCM with `KEY_VAULT_KEY`, random IV per
     save, user id + provider as AAD; tested on save with a read-only call (10s, 10 saves/tests an
-    hour per user); never returned to the browser. A verified OpenAI or Groq key makes every AI action
-    0 credits and runs it on that key only (no fallback to ours; `withFallback(..., { byok })`), and
-    those calls count $0 in our spend ledger. The other three are saved and verified, unused until
-    multi-model support (P3). `/account`: balance, price table, keys, and self-serve account deletion
+    hour per user); never returned to the browser. A verified OpenAI, Anthropic (Claude, PR #48) or
+    Groq key makes every AI action 0 credits and runs it on that key only (`withFallback(..., { byok })`),
+    and those calls count $0 in our spend ledger. The review found one path that still used our
+    OpenAI key (web-search research without an OpenAI key); S1 closes it. Gemini and OpenRouter are
+    saved and verified, unused until P3. `/account`: balance, price table, keys, and self-serve account deletion
     (delete the user row; everything cascades). Without `KEY_VAULT_KEY`, BYOK is simply off.
 - **Payments**: Stripe Checkout credit packs (e.g. $5 → 60 credits), webhook writes `purchase`
   rows. Subscription later if usage supports it. Needs: Stripe account (you).
 - Remove the global $1.80 budget path. Keep per-user rate limits for abuse, not cost.
 
-### P3 · Engine v2 (2–3 PRs)
-- **Multi-provider** via the Vercel AI SDK: one model interface, user picks provider/model,
-  sensible defaults per provider (research model + fast model). Structured output validated by
-  the existing zod schema, with repair/retry for models that drift (Groq/OpenRouter models vary).
-- **Schema v2**: support channels (email, form, partner contact, community), review-submission
-  path and typical response time, required artifacts per review, scope tiers. Backfill for the
-  110 library guides.
-- **Smarter research loop**: plan → read → attempt → gap-find → revise, with per-step citations
-  and a resumable, durable run (survives refresh/timeouts) instead of one long request.
-- **Freshness**: daily cron (Hobby allows one) re-checks a rotating slice of guides for changed
-  docs pages/dead links with no LLM, flags "may be stale", and offers signed-in users a one-click
-  re-research on their key.
-- Firecrawl: BYOK too (optional), our credits only for the cron's link/diff checks.
-- **Agent runtime**: replaces the fixed 5-step pipeline with a tool-calling loop (the Research,
-  Paperwork and Verification tools above), step budget per run, approval checkpoints as a
-  first-class "waiting for you" state, full action log. The fixed pipeline survives as the
-  "research a new guide" tool.
+### S · Security hardening (in progress, from the 2026-11-29 review)
+Full findings: `docs/SECURITY_REVIEW_2026-11.md`. Three PRs, built in parallel on separate files:
+- **S1 AI spend and content safety**: MCP and Slack research need an account once accounts are
+  live, no CORS `*`; the lifetime $1.80 cap becomes a rolling 30-day house budget that never blocks
+  credit-paid or own-key users; own-key research never falls onto our OpenAI key; agent-written
+  guides stay "pending review" (off `/guides`, sitemap and MCP search) until approved with
+  `scripts/review-guide.ts`; tighter screening (no "assume OAuth"), brand-squatting check, links only
+  to the provider's own domain; guide and profile text moved out of the system slot; chat history
+  limits and a topic rule in every mode; fenced "Copy prompt"; key lookup errors no longer bill
+  credits; chat and research stream fixes.
+- **S2 Accounts and credits**: sign-up grant record that survives account deletion (one per email,
+  disposable domains get none); append-only ledger trigger; refuse to run as the database owner in
+  production; per-address limit on sign-in emails; recent sign-in required to delete an account;
+  daily sweeper that refunds stuck credit holds (`CRON_SECRET`); a failing new key never replaces a
+  working one; key-vault key rotation. Migration 0006 (owner approves before it runs).
+- **S3 CI and docs**: GitHub Action running every offline check, docs brought up to date, dead code
+  removed, release 1.2.0.
+- Owner-side, optional: Vercel BotID on sign-in and AI routes, a Firewall rate rule on `/api/mcp`,
+  Preview deployments on their own Neon branch and secrets.
+
+### P3 · Engine v2: honest times, a real agent harness, an agent that finishes work
+P3 is now three tracks. E1 needs nothing new and starts right after S. E2 and E3 ship with P4.
+
+#### E1 · Time model: compute the wait, don't ask the model for it
+Today `verdict.timeToProd` is one model-written range. Replace it with a computed estimate.
+- **Break the wait into parts**, each with min / typical / max, an evidence label and sources:
+  hands-on setup, domain or publisher verification, preparing the review artifacts, the provider's
+  review queue, back-and-forth rounds (chance of a "changes requested" × time per round), security
+  assessment (for example CASA for restricted Google scopes), partner or marketplace approval,
+  and fixed calendar items (annual re-verification, quiet periods).
+- **Compute, don't write**: `estimateWait(guide, { scopes, appType, audience })` adds the parts on
+  the critical path (parallel parts take the longest, not the sum) and returns a typical and a
+  "plan for" (p50 / p90) for two clocks: works for you, and any user can connect. Each split into
+  your time vs. waiting time. The headline on every page is derived from this, so it can't
+  disagree with the details. The model's job shrinks to extracting parts with citations.
+- **Scope-aware**: the person picks the scopes or tier they need on the guide page and the wait
+  recomputes live ("with `gmail.readonly` you add a security assessment: 6 to 12 more weeks").
+- **Evidence ladder and decay**: observed outcomes > provider-stated review times > dated community
+  reports (with a count) > inference. Weaker or older evidence widens the range instead of
+  pretending to precision; the page says what the number is based on ("based on 4 reports from
+  2026").
+- **Calibration loop**: P4 projects record real submitted and approved dates; once a provider/tier
+  has 3+ outcomes, the observed p50/p90 replaces the inferred parts. A "Tell us how long it took"
+  form for signed-in users (moderated) collects outcomes before P4 exists.
+- **Accuracy eval**: a set of ~20 providers with known real timelines (Google sensitive and
+  restricted, Microsoft publisher verification, Slack Marketplace, Atlassian, Zoom, HubSpot,
+  Salesforce AppExchange and others). Track the error of the typical estimate and how often reality
+  lands inside the "plan for" range. A guide-schema change must not make this worse.
+- **Backfill** all 110 guides into the parts model (research agents offline, human spot-check),
+  and the freshness cron re-checks the provider pages that state review times.
+
+#### E2 · Agent harness: the runtime every agent action goes through
+- **Durable runs** on Vercel Workflow (or an equivalent step store in Neon if Hobby limits get in
+  the way): each step is persisted, so runs survive refreshes, deploys and the function time limit,
+  and can wait days for an approval or a provider's reply.
+- **Typed tool registry**: every tool has a zod input/output schema and a risk class:
+  read, draft, verify, act-in-provider-account, irreversible. The harness, not the model, enforces
+  the class: irreversible and provider-account tools only run with an approval record made by the
+  person's click, never with text from the model or a page it read.
+- **Budgets per run**: steps, tool calls, tokens, dollars and wall time; the credit price is quoted
+  and held before the run, and settled to what was used.
+- **Approval checkpoints** as a first-class "waiting for you" state showing exactly what will
+  happen (the email, the diff, the form values), with approve, edit or cancel.
+- **Untrusted-content policy**: tool outputs and fetched pages are always fenced data, never
+  instructions; injection red-team cases live in the eval set.
+- **Action log** on the project timeline: every tool call, its inputs and outputs (secrets
+  redacted), cost, and why the agent chose it.
+- **Provider-neutral models** through `src/lib/ai.ts` (OpenAI, Claude, Groq, then Gemini and
+  OpenRouter), same tools and budgets on every provider; one tested default per provider.
+- **Evals and observability**: golden tasks per tool and end to end (research vs. human-verified
+  guides, the E1 time eval, artifact quality rubric, injection set), run on demand with a cost
+  cap; traces and a failure taxonomy per run.
+
+#### E3 · The agent gets things done
+"Done" means the agent checked the outcome, not that it drafted something. In order of value:
+1. **Review pack as real files** per project: privacy policy and terms (also hosted at a public URL
+   we serve), scope justifications, demo-video script and shot list, security questionnaire
+   answers, consent-screen copy. Checked against the provider's review checklist.
+2. **Config checker**: client ID and redirect URIs tested against the live authorize endpoint,
+   privacy and homepage URLs reachable and matching, domain verification records present, scopes
+   compared with the guide. Runs after every step the person does, so the agent confirms it worked.
+3. **Guided console steps**: pre-filled console links where providers support them, one step at a
+   time, each followed by a check from 2.
+4. **Provider adapters that create or update the app** with the person's one-time consent: Slack
+   (manifest API), GitHub (App manifest flow), Microsoft Entra (Graph app registration), then by
+   search demand.
+5. **Outreach**: picks the right support or review channel, drafts with full project context,
+   opens it pre-filled (P6: sends from Gmail), schedules the follow-up from the provider's typical
+   response time.
+6. **Status tracking**: daily check of each project's state and the provider's review pages;
+   nudges when a follow-up is due or a policy changed.
+7. **Local (P5 plugin)**: drives the provider console in the person's own logged-in browser (they
+   handle login and 2FA), writes the integration into their repo, runs a real localhost sign-in.
+- **Success measures**: share of projects that reach "any user can connect", actual vs. estimated
+  wait (feeds E1), tasks finished without the person editing the output.
 
 ### P4 · Projects workspace: the one-stop shop (2–3 PRs)
 - **Project** = "my app ↔ provider". Status track: Planning → Dev working → Submitted →
@@ -159,13 +253,16 @@ provider pages it reads.
 
 ## Order & dependencies
 
-P0 → P1 → P2 → P3 → P4 → P5, P6 when Google approves.
-P1 comes before P2/P4 so new screens are built once in the new design.
-P3 depends on P2 (keys). P4 depends on P3 (schema v2). P5 depends on P2 (tokens) + P4.
+Done: P0, P1, most of P2. Now: S (security) → E1 (time model) → E2 (harness) → P4 with E3 (projects
+and actions) → Stripe → P5, P6 when Google approves.
+E1 needs nothing new. E2 depends on P2 (keys and credits). E3 and P4 ship together on E2.
+P5 depends on personal API tokens + P4.
 
 ## Risks
 
 - Storing third-party API keys raises the security bar: security review is a merge gate for P2/P4.
 - Model variance across 5 providers: keep a tested default per provider, and label others "experimental".
+- Time estimates are the product's headline claim: no wait is shown more precisely than its evidence allows (E1).
+- Agent actions in provider accounts: approval records come only from the person's click; red-team evals gate every new tool (E2).
 - Vercel Hobby: daily-only cron and function time limits. Durable runs are designed around it.
-- Design libraries: check each copied component's license before use (EasyUI license not yet confirmed).
+- Design libraries: check each copied component's license before use (Magic UI MIT notices kept; no EasyUI components used).

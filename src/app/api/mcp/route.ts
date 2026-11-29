@@ -1,12 +1,14 @@
 // A small, stateless MCP server (Streamable HTTP, JSON responses) so Claude, Cursor and other MCP
 // clients can use the guides as tools. No SDK: the protocol surface we need is four methods.
 import { NextRequest, after } from "next/server";
-import { LIBRARY, findGuide, recentGenerated, summarise } from "@/lib/guides";
+import { LIBRARY, findPublicGuide, recentGenerated, summarise } from "@/lib/guides";
 import { guideSection, SECTIONS, type Section } from "@/lib/guide-text";
 import { startGeneration, clientIp } from "@/lib/generation";
 import { toSlug } from "@/lib/agent/pipeline";
 import type { Difficulty } from "@/lib/guide-schema";
 import { LIMITS } from "@/lib/agent/config";
+import { accountsLive } from "@/lib/auth";
+import { SITE_URL } from "@/lib/site";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -14,7 +16,7 @@ export const maxDuration = 300;
 const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
 
 const INSTRUCTIONS =
-  "OAuth Pilot tells developers what it takes to get their own OAuth app approved with a provider: difficulty, time to a working dev app vs. time until any user can connect, permission tiers, steps (and which an AI can help with), blockers and sources. Every claim has an evidence label (tested, sourced, inferred, unverified); pass those through to the user. Use get_guide with a section to keep answers short. If an app isn't in the library, generate_guide researches it in 1-3 minutes.";
+  "OAuth Pilot tells developers what it takes to get their own OAuth app approved with a provider: difficulty, time to a working dev app vs. time until any user can connect, permission tiers, steps (and which an AI can help with), blockers and sources. Every claim has an evidence label (tested, sourced, inferred, unverified); pass those through to the user. Use get_guide with a section to keep answers short. If an app isn't in the library, generate_guide researches it in 1-3 minutes, or gives a link to start the research on the website.";
 
 const TOOLS = [
   {
@@ -91,23 +93,33 @@ async function callTool(name: string, args: Record<string, unknown>, origin: str
   if (name === "get_guide") {
     const app = typeof args.app === "string" ? args.app.slice(0, LIMITS.inputMaxLength) : "";
     const section = (SECTIONS as readonly string[]).includes(String(args.section)) ? (args.section as Section) : "summary";
-    const guide = app ? await findGuide(toSlug(app)) : null;
+    const guide = app ? await findPublicGuide(toSlug(app)) : null;
     if (!guide) return text("No guide for that app yet. generate_guide can research it.");
     return text(withNotice(guide, guideSection(guide, section, guideUrl(guide.app.slug))));
   }
 
   if (name === "generate_guide") {
+    // With accounts on, new research is paid for by a signed-in user, so it starts on the website.
+    // MCP calls are anonymous and never spend the shared budget on research.
+    if (accountsLive()) {
+      const app = typeof args.app === "string" ? args.app.trim().slice(0, LIMITS.inputMaxLength) : "";
+      if (!app) return text("Enter an app name or website.", true);
+      const existing = await findPublicGuide(toSlug(app));
+      if (existing) return text(withNotice(existing, `Already in the library.\n\n${guideSection(existing, "summary", guideUrl(existing.app.slug))}`));
+      return text(`Research for a new app runs on the OAuth Pilot website, signed in. Start it here: ${SITE_URL}/generate?app=${encodeURIComponent(app)}. Once the guide is reviewed, get_guide can read it.`);
+    }
     const start = await startGeneration(args.app, ip);
     if (start.kind === "invalid") return text(start.message, true);
     if (start.kind === "refused") return text(start.message, true);
     if (start.kind === "cached") {
-      const guide = await findGuide(start.slug);
-      return text(`Already in the library.\n\n${guide ? guideSection(guide, "summary", guideUrl(start.slug)) : guideUrl(start.slug)}`);
+      const guide = await findPublicGuide(start.slug);
+      if (!guide) return text("A guide for that app was researched recently and is waiting for review. Try get_guide again later.");
+      return text(withNotice(guide, `Already in the library.\n\n${guideSection(guide, "summary", guideUrl(start.slug))}`));
     }
     // Run after responding: tool calls that block for minutes time out in many clients.
     after(() => start.run(() => {}).then(() => undefined));
     return text(
-      `Research started for "${args.app}". It takes about 1-3 minutes. Then call get_guide with app="${args.app}". The guide will be at ${guideUrl(toSlug(String(args.app)))} (the name may be normalised).`,
+      `Research started for "${args.app}". It takes about 1-3 minutes. Then call get_guide with app="${args.app}". The guide will be at ${guideUrl(toSlug(String(args.app)))} (the name may be normalised). New guides are reviewed by a person before get_guide returns them.`,
     );
   }
 
@@ -139,7 +151,7 @@ async function handle(msg: Rpc, origin: string, ip: string) {
         const result = await callTool(name, args, origin, ip);
         return result ? reply(result) : fail(-32602, `Unknown tool: ${name}`);
       } catch (err) {
-        console.error("mcp tool failed", name, err);
+        console.error("mcp tool failed", name, err instanceof Error ? err.message : "unknown error");
         return reply(text("That request failed. Try again in a moment.", true));
       }
     }
@@ -148,32 +160,39 @@ async function handle(msg: Rpc, origin: string, ip: string) {
   }
 }
 
-const CORS = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-methods": "POST, GET, OPTIONS",
-  "access-control-allow-headers": "content-type, mcp-protocol-version, mcp-session-id",
-};
+// No CORS: MCP clients aren't browsers, so no cross-site page needs to call this. A request that
+// carries an Origin header from anywhere but our own site is refused, so a web page can't make its
+// visitors' browsers use the tools.
+const SITE_ORIGIN = new URL(SITE_URL).origin;
+
+function originRefusal(req: NextRequest): Response | null {
+  const origin = req.headers.get("origin");
+  if (origin === null || origin === SITE_ORIGIN || origin === req.nextUrl.origin) return null;
+  return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Requests from other sites aren't allowed." } }, { status: 403 });
+}
 
 export async function POST(req: NextRequest) {
+  const refused = originRefusal(req);
+  if (refused) return refused;
   const body = await req.json().catch(() => null);
-  if (!body) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, { status: 400, headers: CORS });
+  if (!body) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, { status: 400 });
 
   const all: unknown[] = Array.isArray(body) ? body : [body];
-  if (all.length > 10) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Batch too large" } }, { status: 400, headers: CORS });
+  if (all.length > 10) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Batch too large" } }, { status: 400 });
   const messages = all.filter((m): m is Rpc => !!m && typeof m === "object" && typeof (m as Rpc).method === "string");
   const origin = req.nextUrl.origin;
   const ip = clientIp(req.headers);
   // Notifications (no id) get no response.
   const responses = (await Promise.all(messages.filter((m) => m.id !== undefined).map((m) => handle(m, origin, ip)))).filter(Boolean);
-  if (!responses.length) return new Response(null, { status: 202, headers: CORS });
-  return Response.json(Array.isArray(body) ? responses : responses[0], { headers: CORS });
+  if (!responses.length) return new Response(null, { status: 202 });
+  return Response.json(Array.isArray(body) ? responses : responses[0]);
 }
 
 // We don't offer a server-initiated event stream.
 export async function GET() {
-  return new Response("This MCP endpoint accepts POST requests (Streamable HTTP).", { status: 405, headers: { ...CORS, allow: "POST, OPTIONS" } });
+  return new Response("This MCP endpoint accepts POST requests (Streamable HTTP).", { status: 405, headers: { allow: "POST, OPTIONS" } });
 }
 
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS });
+export async function OPTIONS(req: NextRequest) {
+  return originRefusal(req) ?? new Response(null, { status: 204, headers: { allow: "POST, OPTIONS" } });
 }

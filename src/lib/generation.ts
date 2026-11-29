@@ -3,18 +3,20 @@
 // spend reservation and rate limits.
 import { revalidatePath } from "next/cache";
 import { LIMITS, generationEnabled } from "./agent/config";
-import { runAgent, screenInput, toSlug, RunCost, NoThirdPartyOAuth, type AgentEvent } from "./agent/pipeline";
+import { runAgent, screenInput, toSlug, RunCost, NoThirdPartyOAuth, UserFacingError, type AgentEvent } from "./agent/pipeline";
 import { isSharedHost } from "./agent/probes";
-import { findGuide } from "./guides";
+import { reservedMatch } from "./agent/reserved";
+import { ALIASES, LIBRARY, findGuide } from "./guides";
 import { hashIp, recordProgress, reserveRun, saveGuide, settleRun } from "./db";
 import { charge, confirmCharge, releaseCharge, type Charge } from "./credits";
 import { ByokError, type Byok } from "./ai";
-import { byokFor } from "./key-vault";
+import { byokFor, KeyLookupError } from "./key-vault";
+import { markRejectedKey } from "./byok-status";
 
 const INPUT_PATTERN = /^[\p{L}\p{N} .,&'()+\-/:]+$/u;
 
 const REFUSALS = {
-  budget: "Live generation has used its demo budget. The existing guides still work.",
+  budget: "Live generation has used this month's budget. It frees up as older runs pass 30 days; the existing guides still work.",
   daily_budget: "Live generation has used today's budget. It resets within 24 hours; the existing guides still work.",
   ip_rate: `You can generate ${LIMITS.runsPerIpPerHour} new guides per hour. Try again later, or open an existing guide.`,
   ip_daily: "You've reached today's limit for new guides. Try again tomorrow, or open an existing guide.",
@@ -57,7 +59,12 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
   let byok: Byok | null = null;
   if (account) {
     if (!account.userId) return { kind: "signin", input, message: "Sign in to research a new app." };
-    byok = await byokFor(account.userId);
+    try {
+      byok = await byokFor(account.userId);
+    } catch (e) {
+      if (e instanceof KeyLookupError) return { kind: "refused", status: 503, message: KEY_LOOKUP_FAILED };
+      throw e;
+    }
   }
   if (account?.userId && !byok) {
     const result = await charge(account.userId, "research", input).catch((e) => {
@@ -72,8 +79,8 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
     if (paid) await releaseCharge(paid);
   };
 
-  // The per-IP limits and the global spend cap stay on underneath credits.
-  const reservation = await reserveRun(hashIp(ip), input).catch(async (e) => {
+  // The per-IP limits stay on underneath credits; the house dollar caps apply to anonymous runs only.
+  const reservation = await reserveRun(hashIp(ip), input, byok ? "byok" : paid ? "credits" : "house").catch(async (e) => {
     await release();
     throw e;
   });
@@ -104,15 +111,24 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
         if (screen.verdict !== "oauth_app") {
           await release();
           emit({ type: "error", message: screenMessage(screen.verdict, screen.reason) });
-          await settleRun(runId, cost.usd, "rejected", null, screen.verdict);
+          await settleRun(runId, cost.usd, "rejected", null, screen.verdict).catch(logSettle);
           return { slug: null };
         }
+        // A library provider's name on some other domain is not that provider: point at the library guide.
+        const reserved = reservedMatch(screen, LIBRARY, ALIASES);
+        if (reserved && !reserved.sameSite) {
+          await release();
+          emit({ type: "error", message: `${reserved.guide.app.name} already has a guide in the library, on its own site. Open that guide instead.` });
+          await settleRun(runId, cost.usd, "rejected", null, "not_an_app: reserved name on another domain").catch(logSettle);
+          return { slug: null };
+        }
+        if (reserved?.sameSite) screen.slug = reserved.guide.app.slug;
         // Anyone can publish on shared hosting (github.io, vercel.app) or a bare IP, so those are
         // never treated as a provider's official site.
         if (!screen.slug || isSharedHost(screen.website)) {
           await release();
           emit({ type: "error", message: "Enter the app's own website or name. Pages on shared hosting can't be used as official docs." });
-          await settleRun(runId, cost.usd, "rejected", null, "shared host or empty slug");
+          await settleRun(runId, cost.usd, "rejected", null, "shared host or empty slug").catch(logSettle);
           return { slug: null };
         }
         slug = screen.slug;
@@ -122,7 +138,7 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
         if (cached) {
           await release();
           emit({ type: "done", slug: cached.app.slug, cached: true });
-          await settleRun(runId, cost.usd, "cached", slug);
+          await settleRun(runId, cost.usd, "cached", slug).catch(logSettle);
           return { slug: cached.app.slug };
         }
 
@@ -131,16 +147,21 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
         // Two runs for the same app can finish together; the first one saved wins.
         if (!(await saveGuide(guide, input, cost.usd))) {
           await release();
-          await settleRun(runId, cost.usd, "cached", slug, undefined, cost.firecrawlCredits);
+          await settleRun(runId, cost.usd, "cached", slug, undefined, cost.firecrawlCredits).catch(logSettle);
           emit({ type: "done", slug: guide.app.slug, cached: true });
           return { slug: guide.app.slug };
         }
-        // Without this, a 404 cached before the guide existed (or a stale home list) hides it.
-        revalidatePath(`/guides/${guide.app.slug}`);
-        revalidatePath("/");
-        // Settled before anything else can throw: once settled, the catch's refund is a no-op.
+        // The guide is saved: from here nothing may reach the failure branch (no refund, no failed
+        // status), so bookkeeping problems are only logged. The guide page is rendered per request;
+        // the list pages are cached. New guides are pending review, so they appear there once approved.
+        try {
+          revalidatePath("/guides");
+          revalidatePath("/");
+        } catch (e) {
+          console.error("revalidate failed", e instanceof Error ? e.message : e);
+        }
         if (paid) await confirmCharge(paid).catch((e) => console.error("credit settle failed", e instanceof Error ? e.message : e));
-        await settleRun(runId, cost.usd, "done", slug, undefined, cost.firecrawlCredits);
+        await settleRun(runId, cost.usd, "done", slug, undefined, cost.firecrawlCredits).catch(logSettle);
         emit({ type: "stage", stage: "save", status: "done" });
         emit({ type: "done", slug: guide.app.slug, cached: false });
         return { slug: guide.app.slug };
@@ -152,7 +173,8 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
           return { slug: null };
         }
         const message = err instanceof Error ? err.message : String(err);
-        console.error("generate failed", { runId, message });
+        console.error("generate failed", { runId, message: err instanceof ByokError ? `user key ${err.provider} ${err.status ?? "no status"}` : message });
+        if (err instanceof ByokError && account?.userId) await markRejectedKey(account.userId, err);
         // Charge what we know was spent (every completed call is in `cost`), with a floor that covers
         // one call failing after spending tokens. A timeout keeps the full reservation. On the user's
         // own key the AI calls cost us nothing, so only what we know we spent counts.
@@ -165,7 +187,9 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
             ? "The investigation took too long and was stopped. Try again, or try a more specific name."
             : err instanceof ByokError
               ? err.message
-              : "The investigation failed before finishing. Try again in a minute.",
+              : err instanceof UserFacingError
+                ? err.message
+                : "The investigation failed before finishing. Try again in a minute.",
         });
         return { slug: null };
       } finally {
@@ -174,6 +198,10 @@ export async function startGeneration(rawInput: unknown, ip: string, account?: A
     },
   };
 }
+
+const KEY_LOOKUP_FAILED = "Couldn't read your saved AI provider key just now. Nothing was charged. Try again in a minute.";
+
+const logSettle = (e: unknown) => console.error("run settle failed", e instanceof Error ? e.message : e);
 
 // Model-written reasons arrive as fragments ("input resembles a fake domain"); make them sentences.
 function sentence(text: string): string {

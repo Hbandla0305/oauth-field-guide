@@ -202,22 +202,43 @@ export async function runnableProviders(userId: string): Promise<KeyProvider[]> 
   return RUNNABLE.filter((p) => rows.some((r) => r.provider === p));
 }
 
+// Raised when the user's saved keys couldn't be looked up or read, so the caller stops before
+// charging credits instead of silently charging someone who brought their own key.
+export class KeyLookupError extends Error {
+  constructor() {
+    super("Saved AI provider key lookup failed");
+    this.name = "KeyLookupError";
+  }
+}
+
 // The user's keys for one AI action, decrypted, or null when they have no usable key (and then pay
-// credits as usual). Never throws: a vault or database problem reads as "no key".
+// credits as usual). Throws KeyLookupError on a vault or database problem, or when a key listed as
+// verified can't be decrypted (getKey has then marked it failed, so the next request pays credits).
 export async function byokFor(userId: string): Promise<Byok | null> {
+  let providers: KeyProvider[];
   try {
-    const providers = await runnableProviders(userId);
-    if (!providers.length) return null;
-    const byok: Byok = {};
-    for (const p of providers) {
-      const key = await getKey(userId, p);
-      if (key && (p === "openai" || p === "groq" || p === "anthropic")) byok[p] = key;
-    }
-    return byok.openai || byok.groq || byok.anthropic ? byok : null;
+    providers = await runnableProviders(userId);
   } catch (e) {
     console.error("key lookup failed", e instanceof Error ? e.message : "unknown error");
-    return null;
+    throw new KeyLookupError();
   }
+  if (!providers.length) return null;
+  const byok: Byok = {};
+  for (const p of providers) {
+    let key: string | null;
+    try {
+      key = await getKey(userId, p);
+    } catch (e) {
+      console.error("key lookup failed", { provider: p, error: e instanceof Error ? e.message : "unknown error" });
+      throw new KeyLookupError();
+    }
+    if (!key) {
+      console.error("verified key could not be read", { provider: p });
+      throw new KeyLookupError();
+    }
+    if (p === "openai" || p === "groq" || p === "anthropic") byok[p] = key;
+  }
+  return byok.openai || byok.groq || byok.anthropic ? byok : null;
 }
 
 // ---- Per-user limit on key saves and tests (each one makes a request to the provider) ----

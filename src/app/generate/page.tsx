@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Generating guide" };
 
 export default function GeneratePage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 pt-14 pb-24 sm:px-6">
+    <main className="mx-auto max-w-[1360px] px-5 sm:px-8">
       <Suspense>
         <GenerateRun />
       </Suspense>

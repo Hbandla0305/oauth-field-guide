@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Atkinson_Hyperlegible_Mono, Host_Grotesk } from "next/font/google";
 import "./globals.css";
+import { AccountMenu } from "@/components/account-menu";
 import { ShowTipsButton } from "@/components/page-tour";
 import { CommandPalette, PaletteTrigger } from "@/components/ui/command-palette";
 import { MODE_SCRIPT, ModeSwitch } from "@/components/ui/mode-switch";
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 In your editor
               </Link>
               <PaletteTrigger />
+              <AccountMenu />
             </nav>
           </div>
         </header>

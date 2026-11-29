@@ -24,6 +24,14 @@ async function main() {
     "grant usage on schema public to app_runtime",
     "revoke all on all tables in schema public from app_runtime",
     "grant select, insert, update on public.guides, public.runs to app_runtime",
+    // Better Auth tables (migrations/0001_better_auth.sql), once they exist. Kept in step with the
+    // grants in that file so re-running this script doesn't sign everyone out.
+    `do $$ begin
+       if to_regclass('public."user"') is not null then
+         grant select, insert, update on public."user" to app_runtime;
+         grant select, insert, update, delete on public."session", public."account", public."verification" to app_runtime;
+       end if;
+     end $$`,
     "revoke create on schema public from public",
   ]) {
     await sql.query(stmt);

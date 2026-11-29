@@ -4,6 +4,8 @@
 import { Pool } from "@neondatabase/serverless";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { emailOTP } from "better-auth/plugins";
+import { emailConfigured, sendEmail, signInCodeEmail } from "./email";
 import { headers } from "next/headers";
 import { SITE_URL } from "./site";
 
@@ -11,6 +13,12 @@ import { SITE_URL } from "./site";
 const dbUrl = () => process.env.APP_DATABASE_URL || process.env.DATABASE_URL;
 
 export type ProviderId = "google" | "github";
+
+// Email sign-in: a 6-digit code, one use, 10 minutes, at most 5 guesses, stored hashed.
+const CODE_MINUTES = 10;
+export function emailSignInEnabled(): boolean {
+  return emailConfigured();
+}
 
 // A provider is offered only when both its client id and secret are set.
 export function enabledProviders(): ProviderId[] {
@@ -54,13 +62,42 @@ function build() {
     baseURL: process.env.BETTER_AUTH_URL || SITE_URL,
     secret: process.env.BETTER_AUTH_SECRET,
     database: new Pool({ connectionString: url, max: 5 }),
-    // Social sign-in only: no passwords are ever stored.
+    // No passwords are ever stored: social sign-in, or a one-time code by email.
     emailAndPassword: { enabled: false },
     socialProviders: socialProviders(),
     // Provider tokens are stored encrypted (keyed off BETTER_AUTH_SECRET), not in plain text.
     account: { encryptOAuthTokens: true },
-    // Lets server actions set the session cookie. Must stay the last plugin.
-    plugins: [nextCookies()],
+    // Counts live in the database: on serverless, in-memory limits reset per instance and barely
+    // apply. Code requests and code guesses get their own tight limits (email bombing, guessing).
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      window: 60,
+      max: 60,
+      customRules: {
+        "/email-otp/send-verification-otp": { window: 600, max: 3 },
+        "/sign-in/email-otp": { window: 600, max: 10 },
+        "/sign-in/social": { window: 60, max: 10 },
+      },
+    },
+    plugins: [
+      ...(emailSignInEnabled()
+        ? [
+            emailOTP({
+              otpLength: 6,
+              expiresIn: CODE_MINUTES * 60,
+              allowedAttempts: 5,
+              storeOTP: "hashed",
+              async sendVerificationOTP({ email, otp, type }) {
+                if (type !== "sign-in") return; // only sign-in codes are used here
+                await sendEmail({ to: email, ...signInCodeEmail(otp, CODE_MINUTES) });
+              },
+            }),
+          ]
+        : []),
+      // Lets server actions set the session cookie. Must stay the last plugin.
+      nextCookies(),
+    ],
   });
 }
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { enabledProviders, getSession } from "@/lib/auth";
+import { emailSignInEnabled, enabledProviders, getSession } from "@/lib/auth";
 import { SignInButtons } from "./sign-in-buttons";
 
 export const metadata: Metadata = {
@@ -31,6 +31,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const next = safeNext(params.next);
   if (await getSession()) redirect(next);
   const providers = enabledProviders();
+  const email = emailSignInEnabled();
 
   return (
     <main className="mx-auto max-w-md px-5 py-20 sm:px-8">
@@ -41,8 +42,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           That sign-in didn&rsquo;t go through. Please try again.
         </p>
       )}
-      {providers.length ? (
-        <SignInButtons providers={providers} next={next} />
+      {providers.length || email ? (
+        <SignInButtons providers={providers} email={email} next={next} />
       ) : (
         <p className="mt-8 rounded-[var(--radius-pill)] border border-line bg-surface px-4 py-3 text-[0.9375rem] text-muted">
           Sign-in isn&rsquo;t available right now.

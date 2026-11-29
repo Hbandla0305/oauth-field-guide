@@ -31,6 +31,9 @@ async function main() {
          grant select, insert, update on public."user" to app_runtime;
          grant select, insert, update, delete on public."session", public."account", public."verification" to app_runtime;
        end if;
+       if to_regclass('public."rateLimit"') is not null then
+         grant select, insert, update, delete on public."rateLimit" to app_runtime;
+       end if;
      end $$`,
     "revoke create on schema public from public",
   ]) {

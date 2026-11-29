@@ -8,7 +8,7 @@ import { hashIp, reserveChat, settleRun } from "@/lib/db";
 import { clientIp } from "@/lib/generation";
 import { guideContext } from "@/lib/guide-text";
 import { crossSiteRefusal } from "@/lib/request-guard";
-import { authConfigured, getSession } from "@/lib/auth";
+import { accountsLive, getSession } from "@/lib/auth";
 import { charge, chatAction, confirmCharge, releaseCharge, signInPath, type Charge } from "@/lib/credits";
 
 export const runtime = "nodejs";
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
   // With sign-in set up, the assistant needs an account: questions use the free daily allowance,
   // drafts and review packs hold credits up front. Without it, nothing changes (anonymous, per IP).
   let paid: Charge | null = null;
-  if (authConfigured()) {
+  if (accountsLive()) {
     const session = await getSession();
     if (!session) return Response.json({ error: "Sign in to use the assistant.", signIn: signInPath(`/guides/${slug}`) }, { status: 401 });
     const result = await charge(session.user.id, chatAction(task), slug).catch((e) => {

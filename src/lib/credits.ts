@@ -1,6 +1,7 @@
 // Credits for signed-in users (docs/PLAN-v2.md, P2), on the tables in migrations/0003_credits.sql.
-// Only used when sign-in is configured (authConfigured() in ./auth); until then every AI feature
-// runs on the anonymous per-IP limits and global spend ledger in ./db, exactly as before.
+// Only used once accounts are live (accountsLive() in ./auth: auth set up AND a sign-in method on);
+// until then every AI feature runs on the anonymous per-IP limits and global spend ledger in ./db,
+// exactly as before.
 //
 // The ledger is append-only. A balance is the sum of a user's rows. An AI action that costs credits:
 //   hold   (-price, at the start; refused if the balance can't cover it)

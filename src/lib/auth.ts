@@ -33,6 +33,13 @@ export function authConfigured(): boolean {
   return Boolean(dbUrl() && process.env.BETTER_AUTH_SECRET);
 }
 
+// Accounts are live once people can actually sign in: Better Auth is set up AND at least one sign-in
+// method (a social provider or email codes) is on. Credits and the sign-in requirement for AI
+// features key off this, not authConfigured(), so a secret set ahead of time changes nothing.
+export function accountsLive(): boolean {
+  return authConfigured() && (enabledProviders().length > 0 || emailSignInEnabled());
+}
+
 function socialProviders(): NonNullable<BetterAuthOptions["socialProviders"]> {
   const enabled = enabledProviders();
   // Basic profile and email only. These match Better Auth's defaults; pinned so they stay put.

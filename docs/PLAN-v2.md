@@ -92,9 +92,9 @@ provider pages it reads.
     unique index). Guide Q&A free 10/day (UTC) per account, draft 1, review pack 3, research a new
     app 3. Holds take a per-user advisory lock, so two requests can't double-spend; a failure
     refunds; each hold closes once. Gating in `/api/chat` and `/api/generate` (401 sign in, 402 out
-    of credits) runs only when `authConfigured()`; the per-IP limits and spend cap stay underneath.
+    of credits) runs only when `accountsLive()` (auth set up and a sign-in method on); the per-IP limits and spend cap stay underneath.
     `GET /api/credits` → `{ balance, freeQuestionsLeft }`. Slack and MCP stay on the anonymous
-    budget until personal API tokens exist. To switch on: `npm run db:migrate-auth`.
+    budget until personal API tokens exist. Run `npm run db:migrate-auth` (0003) before the first sign-in method goes live.
     Still to do: BYOK = 0 credits, config check (1), quoted agent tasks, removing the global budget.
 - **Payments**: Stripe Checkout credit packs (e.g. $5 → 60 credits), webhook writes `purchase`
   rows. Subscription later if usage supports it. Needs: Stripe account (you).

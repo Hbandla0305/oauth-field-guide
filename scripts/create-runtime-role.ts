@@ -50,6 +50,10 @@ async function main() {
        if to_regclass('public.user_api_key_attempt') is not null then
          grant select, insert, delete on public.user_api_key_attempt to app_runtime;
        end if;
+       -- Waitlist sign-ups (migrations/0005_waitlist.sql): join and read back only.
+       if to_regclass('public.waitlist') is not null then
+         grant select, insert on public.waitlist to app_runtime;
+       end if;
      end $$`,
     "revoke create on schema public from public",
   ]) {

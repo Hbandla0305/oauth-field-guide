@@ -82,7 +82,7 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
       <style dangerouslySetInnerHTML={{ __html: GUIDE_MOTION_CSS }} />
       <StickyBar watchId="verdict" articleId="guide-article" name={guide.app.name} difficulty={v.difficulty} dev={dev} prod={prod} drafting={paperworkBusy} onPaperwork={paperwork} jump={<JumpTo items={toc} />} />
       <nav aria-label="Breadcrumb" className="text-[0.9375rem] text-muted">
-        <Link href="/#guides" className="hover:text-ink">
+        <Link href="/guides" className="hover:text-ink">
           Guides
         </Link>
         <span aria-hidden className="px-2">/</span>

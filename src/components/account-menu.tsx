@@ -35,7 +35,7 @@ export function AccountMenu() {
   const user = data?.user;
   if (!user) {
     return (
-      <Link href="/signin" className="hover:text-ink">
+      <Link href="/signin" className="whitespace-nowrap hover:text-ink">
         Sign in
       </Link>
     );
@@ -83,5 +83,17 @@ export function AccountMenu() {
         </div>
       )}
     </div>
+  );
+}
+
+// The amber sign-up action, for signed-out visitors only. Shown while the session loads (most
+// visitors are signed out) and removed once a signed-in session arrives.
+export function SignupLink({ href, className, children, onClick }: { href: string; className?: string; children: React.ReactNode; onClick?: () => void }) {
+  const { data } = authClient.useSession();
+  if (data?.user) return null;
+  return (
+    <Link href={href} className={className} onClick={onClick}>
+      {children}
+    </Link>
   );
 }

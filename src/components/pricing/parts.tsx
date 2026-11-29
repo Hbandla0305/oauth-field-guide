@@ -1,39 +1,22 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import type { CreditPrice, Faq, Plan, PlanAction, TeamLine } from "./types";
+import type { CSSProperties, ReactNode } from "react";
+import { BorderBeam } from "./border-beam";
+import { NumberTicker } from "./number-ticker";
+import type { CreditPack, CreditPrice, Faq, Plan, PlanAction, TeamLine } from "./types";
+import { WaitlistButton } from "./waitlist";
 
-// Building blocks for /pricing. Server-rendered, no client JavaScript.
+// Building blocks for /pricing. Server components; the waitlist button, the ticker and the beam
+// are the only client pieces.
 
-// Text with [PLACEHOLDER] tokens: each token becomes a dashed slot so an unfilled price is obvious.
-export function Slots({ text }: { text: string }) {
-  const parts = text.split(/(\[[^\]]+\])/g).filter(Boolean);
-  return (
-    <>
-      {parts.map((p, i) =>
-        /^\[[^\]]+\]$/.test(p) ? (
-          <span key={i} data-placeholder className="rounded-[4px] border border-dashed border-line-2 px-1 text-muted">
-            {p}
-          </span>
-        ) : (
-          <span key={i}>{p}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-// Static class names so Tailwind sees them. Stacked until xl, then one column per plan.
+// Static class names so Tailwind sees them. Stacked until lg, then one column per plan.
 const COLS: Record<number, string> = {
   1: "",
-  2: "xl:grid-cols-2",
-  3: "xl:grid-cols-3",
-  4: "xl:grid-cols-4",
-  5: "xl:grid-cols-5",
-  6: "xl:grid-cols-6",
-  7: "xl:grid-cols-7",
+  2: "lg:grid-cols-2",
+  3: "lg:grid-cols-3",
+  4: "lg:grid-cols-4",
 };
 
-function Action({ id, action }: { id: string; action: PlanAction }) {
+function Action({ id, action, name }: { id: string; action: PlanAction; name: string }) {
   if (action.kind === "link") {
     return (
       <Link href={action.href} className={`btn w-full ${action.primary ? "btn-primary" : ""}`}>
@@ -41,11 +24,12 @@ function Action({ id, action }: { id: string; action: PlanAction }) {
       </Link>
     );
   }
+  if (action.kind === "waitlist") return <WaitlistButton plan={action.plan} name={`the ${name}`} primary={action.primary} />;
   const why = `${id}-soon`;
   return (
     <div className="flex flex-col gap-2">
       <button type="button" className="btn w-full" disabled aria-disabled="true" aria-describedby={why}>
-        Coming soon
+        Not on sale
       </button>
       <p id={why} className="text-sm text-muted">
         {action.reason}
@@ -56,30 +40,20 @@ function Action({ id, action }: { id: string; action: PlanAction }) {
 
 export function PlanGrid({ plans }: { plans: Plan[] }) {
   return (
-    <ul className={`panels grid-cols-1 ${COLS[Math.min(plans.length, 7)] ?? ""}`} aria-label="Plans">
-      {plans.map((p) => (
-        <li key={p.id} className="flex flex-col gap-6 p-6">
+    <ul className={`panels grid-cols-1 ${COLS[Math.min(plans.length, 4)] ?? ""}`} aria-label="Plans">
+      {plans.map((p, i) => (
+        <li key={p.id} data-reveal-item style={{ "--i": i } as CSSProperties} className="relative flex flex-col gap-6 p-6 sm:p-7">
+          {p.featured && <BorderBeam />}
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <h3 className="text-[1.375rem] leading-tight">{p.name}</h3>
-              {p.featured && <span className="text-[0.875rem] text-person">Main plan</span>}
+              {p.featured && <span className="text-[0.875rem] font-medium text-person">Main plan</span>}
             </div>
-            <p className="measured text-[1.5rem] leading-tight text-ink">
-              <Slots text={p.price} />
+            <p className="flex flex-wrap items-baseline gap-x-2">
+              <span className="measured text-[2.25rem] leading-none tracking-[-0.03em] text-ink">{p.price}</span>
+              {p.unit && <span className="text-[0.9375rem] text-ink-2">{p.unit}</span>}
             </p>
             <p className="text-[0.9375rem] text-muted">{p.cadence}</p>
-            {p.tiers && (
-              <dl className="mt-1 flex flex-col border-t border-line text-[0.9375rem]">
-                {p.tiers.map((t) => (
-                  <div key={t.label} className="flex items-baseline justify-between gap-3 border-b border-line py-2">
-                    <dt className="text-ink-2">{t.label}</dt>
-                    <dd className="measured text-ink">
-                      <Slots text={t.price} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
           </div>
           <p className="border-l-2 border-cool pl-3 text-[0.9375rem] text-cool">{p.ai}</p>
           <p className="leading-relaxed text-ink-2">{p.summary}</p>
@@ -89,17 +63,54 @@ export function PlanGrid({ plans }: { plans: Plan[] }) {
                 <span aria-hidden className="text-muted">
                   +
                 </span>
-                <span>
-                  <Slots text={item} />
-                </span>
+                <span>{item}</span>
               </li>
             ))}
           </ul>
           <div className="mt-auto pt-2">
-            <Action id={p.id} action={p.action} />
+            <Action id={p.id} action={p.action} name={p.name} />
           </div>
         </li>
       ))}
+    </ul>
+  );
+}
+
+// The four credit packs. Per-credit price and saving are worked out from credits and price, so
+// they can't disagree with the headline numbers.
+export function PackGrid({ packs, perCredit, saving, packName }: { packs: CreditPack[]; perCredit: (p: CreditPack) => number; saving: (p: CreditPack) => number; packName: (p: CreditPack) => string }) {
+  const best = Math.max(...packs.map(saving));
+  return (
+    <ul className="panels grid-cols-2 lg:grid-cols-4" aria-label="Credit packs">
+      {packs.map((p, i) => {
+        const save = saving(p);
+        return (
+          <li key={p.id} data-reveal-item style={{ "--i": i } as CSSProperties} className="flex flex-col gap-5 p-5 sm:p-6">
+            <div className="flex flex-col gap-1">
+              <h3 className="flex flex-wrap items-baseline gap-x-2 text-[1.125rem] leading-tight">
+                <span className="measured text-[1.75rem] tracking-[-0.03em]">{p.credits.toLocaleString("en-US")}</span> credits
+              </h3>
+              <p className="measured text-[1.25rem] text-ink">${p.usd}</p>
+            </div>
+            <dl className="flex flex-col gap-1.5 border-t border-line pt-4 text-[0.9375rem]">
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-muted">Per credit</dt>
+                <dd>
+                  <NumberTicker value={perCredit(p)} decimals={3} prefix="$" delay={0.08 * i} className="text-ink" />
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-muted">Saving</dt>
+                <dd className={save > 0 ? "text-ok" : "text-muted"}>{save > 0 ? <NumberTicker value={save} prefix="−" suffix="%" delay={0.08 * i + 0.1} /> : <span className="measured">base</span>}</dd>
+              </div>
+            </dl>
+            <p className="text-sm text-muted">{save === best && save > 0 ? "Lowest price per credit" : save > 0 ? `Save ${save}% on every credit` : "The smallest top-up"}</p>
+            <div className="mt-auto">
+              <WaitlistButton plan={p.id} name={`the ${packName(p)} pack`} />
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -118,7 +129,7 @@ export function TeamRow({ team }: { team: TeamLine }) {
 }
 
 // How often each enabled plan charges. Derived from the plans, so it can't drift from the grid.
-export function Cadence({ plans }: { plans: Plan[] }) {
+export function Cadence({ plans }: { plans: Pick<Plan, "name" | "billing">[] }) {
   const groups: { title: string; note: string; names: string[] }[] = [
     { title: "Nothing", note: "No card, no charge from us.", names: plans.filter((p) => p.billing === "free").map((p) => p.name) },
     { title: "Once", note: "Pay one time. Nothing renews and there is nothing to cancel.", names: plans.filter((p) => p.billing === "one-time").map((p) => p.name) },
@@ -194,9 +205,7 @@ export function FaqList({ items }: { items: Faq[] }) {
               -
             </span>
           </summary>
-          <p className="mt-3 max-w-[72ch] leading-relaxed text-ink-2">
-            <Slots text={f.a} />
-          </p>
+          <p className="mt-3 max-w-[72ch] leading-relaxed text-ink-2">{f.a}</p>
         </details>
       ))}
     </div>

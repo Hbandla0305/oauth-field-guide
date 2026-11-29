@@ -6,6 +6,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { ShowTipsButton } from "@/components/page-tour";
 import { CommandPalette, PaletteTrigger } from "@/components/ui/command-palette";
 import { MODE_SCRIPT, ModeSwitch } from "@/components/ui/mode-switch";
+import { REVEAL_SCRIPT } from "@/components/ui/reveal-script";
 import { LIBRARY, summarise } from "@/lib/guides";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: REVEAL_SCRIPT }} />
       </head>
       <body className={`${host.variable} ${mono.variable} antialiased`}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">

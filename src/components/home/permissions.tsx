@@ -36,7 +36,7 @@ export function Permissions({ tiers, permissions, initial }: { tiers: Permission
                   return n;
                 })
               }
-              className={`flex min-h-16 items-center gap-4 px-6 py-3 text-left transition-colors ${i ? "border-t border-line" : ""} ${sel ? "bg-cool-soft" : "hover:bg-faint"}`}
+              className={`flex min-h-16 items-center gap-4 px-6 py-3 text-left transition-colors ${i ? "border-t border-line" : ""} ${sel ? "bg-cool-soft" : "sweep"}`}
             >
               <span className={`grid size-[18px] shrink-0 place-items-center rounded-[4px] border-2 transition-colors ${sel ? "border-cool bg-cool text-surface" : "border-line-2"}`} aria-hidden>
                 <AnimatePresence initial={false}>

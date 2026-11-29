@@ -5,6 +5,7 @@ import { getGeneratedGuide } from "@/lib/db";
 import { formatRange } from "@/lib/format";
 import { OG, shortName } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
+import { BRAND, MARK } from "@/lib/brand";
 
 // Console look: warm paper, ink, the any-user wait as the reading. Uses next/og's bundled font,
 // so nothing is fetched at runtime.
@@ -39,7 +40,17 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           <div style={{ fontSize: wait.length > 16 ? 84 : 112, fontWeight: 500, letterSpacing: "-0.03em", lineHeight: 1 }}>{wait}</div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 28, fontSize: 28, color: OG.muted }}>
             <div>{`Works in dev: ${dev}`}</div>
-            <div style={{ color: OG.ink, fontWeight: 500 }}>{SITE_NAME}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, color: OG.ink, fontWeight: 500 }}>
+              <svg width="40" height="40" viewBox={MARK.viewBox}>
+            <path d={MARK.wires} stroke={BRAND.light.wire} strokeWidth="1.6" strokeLinecap="round" fill="none" />
+            <rect {...MARK.you} fill={BRAND.light.amber} />
+            <rect {...MARK.core} fill={BRAND.light.core} />
+            <rect {...MARK.window} fill={BRAND.light.window} />
+            <rect {...MARK.toolLeft} fill={BRAND.light.tool} />
+            <rect {...MARK.toolRight} fill={BRAND.light.tool} />
+          </svg>
+              {SITE_NAME}
+            </div>
           </div>
         </div>
       </div>

@@ -11,10 +11,19 @@ export const metadata: Metadata = {
 // Reads env and the session cookie per request.
 export const dynamic = "force-dynamic";
 
-// Only same-site paths, so the page can't be used to bounce people elsewhere.
+// Only same-site paths, so the page can't be used to bounce people elsewhere. Browsers strip tabs
+// and newlines from URLs ("/\t/evil.com" becomes "//evil.com"), so control characters and
+// backslashes are refused outright, and the result must resolve to this origin.
 function safeNext(next: string | string[] | undefined): string {
   const n = Array.isArray(next) ? next[0] : next;
-  return n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/";
+  if (!n || !n.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(n)) return "/";
+  try {
+    const base = "https://same-origin.invalid";
+    const u = new URL(n, base);
+    return u.origin === base ? `${u.pathname}${u.search}${u.hash}` : "/";
+  } catch {
+    return "/";
+  }
 }
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
-import { NumberTicker } from "./number-ticker";
+import { NumberTicker } from "@/components/ui/number-ticker";
 
 export type PriceRow = { label: string; price: number };
 

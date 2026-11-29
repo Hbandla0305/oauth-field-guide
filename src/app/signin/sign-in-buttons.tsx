@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AlertIcon, ArrowLeftIcon, CheckIcon, EnvelopeIcon } from "@/components/auth/marks";
 import { OtpInput, type OtpHandle } from "@/components/auth/otp-input";
 import { ProviderButton, ProviderButtonStyles } from "@/components/auth/provider-button";
-import { TransitionPanel } from "@/components/auth/transition-panel";
+import { TransitionPanel } from "@/components/ui/transition-panel";
 import { TextShimmer } from "@/components/ui/text-shimmer";
 import { authClient } from "@/lib/auth-client";
 import type { ProviderId } from "@/lib/auth";

@@ -8,6 +8,7 @@ import { Marquee, type MarqueeItem } from "@/components/home/marquee";
 import { TypingSearch } from "@/components/home/typing-search";
 import { Magnetic } from "@/components/ui/magnetic";
 import { SignupLink } from "@/components/account-menu";
+import { AgentBlocksCompact } from "@/components/agent-blocks";
 import { SIGNUP_HREF } from "@/components/site/nav";
 import { PLANS } from "@/app/pricing/config";
 import { PRICES, SIGNUP_CREDITS } from "@/lib/credits";
@@ -27,14 +28,6 @@ const HERO: [slug: string, label: string][] = [
 const H2 = "text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.04]";
 
 const bySlug = (slug: string) => LIBRARY.find((g) => g.app.slug === slug);
-
-// What the agent does, as a static outline of one run. Who does each line is the point.
-const AGENT_RUN: { who: "agent" | "you"; text: string }[] = [
-  { who: "agent", text: "Reads Google’s policy for the scopes you picked" },
-  { who: "agent", text: "Checks your redirect URIs and consent screen" },
-  { who: "agent", text: "Drafts the scope justification and demo script" },
-  { who: "you", text: "Reads it over and presses submit" },
-];
 
 export default function Home() {
   const library = LIBRARY.map(summarise);
@@ -143,22 +136,8 @@ export default function Home() {
             Meet the agent
           </h2>
           <p className="max-w-[46ch] text-muted">It does the reading, checking and drafting between your first login and an approved app. You still press submit.</p>
-          <Link href="/agent" className="btn mt-2 self-start">
-            See the agent at work
-          </Link>
         </div>
-        {/* AgentBlocksCompact goes here */}
-        <Link href="/agent" aria-label="See the agent at work" className="panels group block transition-colors">
-          <ol className="flex flex-col">
-            {AGENT_RUN.map((s, i) => (
-              <li key={s.text} data-reveal-item style={{ "--i": i } as CSSProperties} className="sweep flex items-center gap-4 border-t border-line px-6 py-4 first:border-t-0">
-                <span className="measured w-6 shrink-0 text-sm text-muted">{String(i + 1).padStart(2, "0")}</span>
-                <span className="min-w-0 flex-1">{s.text}</span>
-                <span className={`shrink-0 rounded-[4px] px-2 py-1 text-sm font-medium ${s.who === "you" ? "bg-accent-soft text-person" : "bg-cool-soft text-cool"}`}>{s.who === "you" ? "You" : "Agent"}</span>
-              </li>
-            ))}
-          </ol>
-        </Link>
+        <AgentBlocksCompact />
       </section>
 
       <section aria-labelledby="drift-title" data-reveal className="pb-28">
@@ -179,7 +158,7 @@ export default function Home() {
             <h2 id="price-title" className={H2}>
               Guides are free. AI is cheap.
             </h2>
-            <p className="max-w-[60ch] text-muted">Pay only for AI that runs on our keys, or bring your own and pay nothing.</p>
+            <p className="max-w-[60ch] text-muted">Pay only when the AI runs on our provider, or bring your own OpenAI or Groq key and pay nothing.</p>
           </div>
           <Link href="/pricing" className="text-[0.9375rem] underline decoration-line-2 underline-offset-4 hover:text-person">
             Full pricing and credit packs

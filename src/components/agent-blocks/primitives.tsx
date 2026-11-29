@@ -12,9 +12,10 @@ import { useEffect, useState, type ReactNode } from "react";
   head travels by stroke-dashoffset along orthogonal routes, on the same ease-out-expo curve, with
   a faint tail standing in for the gradient's fade.
 
-  BorderBeam: after Magic UI's Border Beam (MIT). The original moves a gradient square along
+  SvgBorderBeam: after Magic UI's Border Beam (MIT). The original moves a gradient square along
   offset-path rect(); this draws one short dash around an SVG rect by stroke-dashoffset instead,
-  which works in every current browser and pauses with animation-play-state.
+  which works in every current browser and pauses with animation-play-state. (The one-pass card
+  beam used on sign-in and pricing is the offset-path version, in components/ui/border-beam.tsx.)
 
   Tilt: after Motion Primitives' Tilt (github.com/ibelick/motion-primitives, MIT, (c) 2024
   ibelick). Same spring-driven rotateX/rotateY from the pointer position, capped to a few degrees
@@ -36,7 +37,7 @@ export function Beam({ d, duration = 1.05 }: { d: string; duration?: number }) {
 }
 
 // A short light that runs around the active block's edge.
-export function BorderBeam() {
+export function SvgBorderBeam() {
   return (
     <svg className="ab-border-beam" aria-hidden preserveAspectRatio="none">
       <rect x="0" y="0" width="100%" height="100%" rx="7" pathLength={1} />

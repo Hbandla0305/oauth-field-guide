@@ -7,6 +7,7 @@ import { runAgent, screenInput, toSlug, RunCost, NoThirdPartyOAuth, type AgentEv
 import { isSharedHost } from "./agent/probes";
 import { findGuide } from "./guides";
 import { hashIp, recordProgress, reserveRun, saveGuide, settleRun } from "./db";
+import { charge, confirmCharge, releaseCharge, type Charge } from "./credits";
 
 const INPUT_PATTERN = /^[\p{L}\p{N} .,&'()+\-/:]+$/u;
 
@@ -22,9 +23,18 @@ export type Start =
   | { kind: "invalid"; message: string }
   | { kind: "cached"; slug: string }
   | { kind: "refused"; message: string; status: number }
+  | { kind: "signin"; message: string; input: string }
   | { kind: "started"; run: (emit: (e: AgentEvent) => void) => Promise<{ slug: string | null }> };
 
-export async function startGeneration(rawInput: unknown, ip: string): Promise<Start> {
+// `account` is set by callers that run with sign-in configured (the web route): a signed-in user
+// pays credits for new research, a missing user is asked to sign in. Callers without it (Slack, MCP)
+// stay on the anonymous per-IP limits and global spend cap. Finding an existing guide is always free.
+export type Account = { userId: string | null };
+
+// Without an account there is no sign-in step, so anonymous callers never see "signin".
+export function startGeneration(rawInput: unknown, ip: string): Promise<Exclude<Start, { kind: "signin" }>>;
+export function startGeneration(rawInput: unknown, ip: string, account: Account | undefined): Promise<Start>;
+export async function startGeneration(rawInput: unknown, ip: string, account?: Account): Promise<Start> {
   const input = typeof rawInput === "string" ? rawInput.trim() : "";
   if (!input || input.length > LIMITS.inputMaxLength || !INPUT_PATTERN.test(input)) {
     return { kind: "invalid", message: `Enter an app name or website (up to ${LIMITS.inputMaxLength} characters).` };
@@ -38,8 +48,31 @@ export async function startGeneration(rawInput: unknown, ip: string): Promise<St
     return { kind: "refused", status: 503, message: "Live generation is turned off right now. Browse the existing guides instead." };
   }
 
-  const reservation = await reserveRun(hashIp(ip), input);
-  if (!reservation.ok) return { kind: "refused", status: 429, message: REFUSALS[reservation.reason] };
+  // Credits are held before the spend reservation, and given back whenever no new guide results.
+  let paid: Charge | null = null;
+  if (account) {
+    if (!account.userId) return { kind: "signin", input, message: "Sign in to research a new app." };
+    const result = await charge(account.userId, "research", input).catch((e) => {
+      console.error("credit charge failed", e instanceof Error ? e.message : e);
+      return null;
+    });
+    if (!result) return { kind: "refused", status: 503, message: "Credits are unavailable right now. Try again in a minute." };
+    if (!result.ok) return { kind: "refused", status: result.status, message: result.error };
+    paid = result.charge;
+  }
+  const release = async () => {
+    if (paid) await releaseCharge(paid);
+  };
+
+  // The per-IP limits and the global spend cap stay on underneath credits.
+  const reservation = await reserveRun(hashIp(ip), input).catch(async (e) => {
+    await release();
+    throw e;
+  });
+  if (!reservation.ok) {
+    await release();
+    return { kind: "refused", status: 429, message: REFUSALS[reservation.reason] };
+  }
   const { runId } = reservation;
 
   return {
@@ -61,6 +94,7 @@ export async function startGeneration(rawInput: unknown, ip: string): Promise<St
         emit({ type: "stage", stage: "screen", status: "active" });
         const screen = await screenInput(input, cost, signal);
         if (screen.verdict !== "oauth_app") {
+          await release();
           emit({ type: "error", message: screenMessage(screen.verdict, screen.reason) });
           await settleRun(runId, cost.usd, "rejected", null, screen.verdict);
           return { slug: null };
@@ -68,6 +102,7 @@ export async function startGeneration(rawInput: unknown, ip: string): Promise<St
         // Anyone can publish on shared hosting (github.io, vercel.app) or a bare IP, so those are
         // never treated as a provider's official site.
         if (!screen.slug || isSharedHost(screen.website)) {
+          await release();
           emit({ type: "error", message: "Enter the app's own website or name. Pages on shared hosting can't be used as official docs." });
           await settleRun(runId, cost.usd, "rejected", null, "shared host or empty slug");
           return { slug: null };
@@ -77,6 +112,7 @@ export async function startGeneration(rawInput: unknown, ip: string): Promise<St
 
         const cached = await findGuide(slug);
         if (cached) {
+          await release();
           emit({ type: "done", slug: cached.app.slug, cached: true });
           await settleRun(runId, cost.usd, "cached", slug);
           return { slug: cached.app.slug };
@@ -86,6 +122,7 @@ export async function startGeneration(rawInput: unknown, ip: string): Promise<St
         emit({ type: "stage", stage: "save", status: "active" });
         // Two runs for the same app can finish together; the first one saved wins.
         if (!(await saveGuide(guide, input, cost.usd))) {
+          await release();
           await settleRun(runId, cost.usd, "cached", slug, undefined, cost.firecrawlCredits);
           emit({ type: "done", slug: guide.app.slug, cached: true });
           return { slug: guide.app.slug };
@@ -93,11 +130,14 @@ export async function startGeneration(rawInput: unknown, ip: string): Promise<St
         // Without this, a 404 cached before the guide existed (or a stale home list) hides it.
         revalidatePath(`/guides/${guide.app.slug}`);
         revalidatePath("/");
+        // Settled before anything else can throw: once settled, the catch's refund is a no-op.
+        if (paid) await confirmCharge(paid).catch((e) => console.error("credit settle failed", e instanceof Error ? e.message : e));
         await settleRun(runId, cost.usd, "done", slug, undefined, cost.firecrawlCredits);
         emit({ type: "stage", stage: "save", status: "done" });
         emit({ type: "done", slug: guide.app.slug, cached: false });
         return { slug: guide.app.slug };
       } catch (err) {
+        await release();
         if (err instanceof NoThirdPartyOAuth) {
           await settleRun(runId, cost.usd, "rejected", slug, "no inbound oauth", cost.firecrawlCredits).catch(() => {});
           emit({ type: "error", message: screenMessage("no_oauth", err.message) });

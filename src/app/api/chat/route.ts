@@ -8,6 +8,8 @@ import { hashIp, reserveChat, settleRun } from "@/lib/db";
 import { clientIp } from "@/lib/generation";
 import { guideContext } from "@/lib/guide-text";
 import { crossSiteRefusal } from "@/lib/request-guard";
+import { authConfigured, getSession } from "@/lib/auth";
+import { charge, chatAction, confirmCharge, releaseCharge, signInPath, type Charge } from "@/lib/credits";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -65,9 +67,31 @@ export async function POST(req: NextRequest) {
   const guide = await findGuide(slug);
   if (!guide) return Response.json({ error: "Guide not found." }, { status: 404 });
 
+  // With sign-in set up, the assistant needs an account: questions use the free daily allowance,
+  // drafts and review packs hold credits up front. Without it, nothing changes (anonymous, per IP).
+  let paid: Charge | null = null;
+  if (authConfigured()) {
+    const session = await getSession();
+    if (!session) return Response.json({ error: "Sign in to use the assistant.", signIn: signInPath(`/guides/${slug}`) }, { status: 401 });
+    const result = await charge(session.user.id, chatAction(task), slug).catch((e) => {
+      console.error("credit charge failed", e instanceof Error ? e.message : e);
+      return null;
+    });
+    if (!result) return Response.json({ error: "Credits are unavailable right now. Try again in a minute." }, { status: 503 });
+    if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
+    paid = result.charge;
+  }
+
+  // The per-IP limits and the global spend cap stay on underneath credits.
   const ip = clientIp(req.headers);
-  const reservation = await reserveChat(hashIp(ip), `${slug}: ${question.content.slice(0, 200)}`);
-  if (!reservation.ok) return Response.json({ error: REFUSALS[reservation.reason] }, { status: 429 });
+  const reservation = await reserveChat(hashIp(ip), `${slug}: ${question.content.slice(0, 200)}`).catch(async (e) => {
+    if (paid) await releaseCharge(paid);
+    throw e;
+  });
+  if (!reservation.ok) {
+    if (paid) await releaseCharge(paid);
+    return Response.json({ error: REFUSALS[reservation.reason] }, { status: 429 });
+  }
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -119,8 +143,11 @@ export async function POST(req: NextRequest) {
             console.warn(`[ai] chat: ${r.provider}/${r.model} failed (${err instanceof Error ? err.message : err}), trying the next provider`);
           }
         }
+        // Settled before the run row: once settled, a refund from the catch below is a no-op.
+        if (paid) await confirmCharge(paid).catch((e) => console.error("credit settle failed", e instanceof Error ? e.message : e));
         await settleRun(reservation.runId, usd, "answered", slug);
       } catch (err) {
+        if (paid) await releaseCharge(paid);
         console.error("chat failed", err instanceof Error ? err.message : err);
         // A timeout keeps the full reservation; other failures pay at least half of it, since a call
         // can fail after spending tokens we never saw.

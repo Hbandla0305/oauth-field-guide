@@ -34,6 +34,13 @@ async function main() {
        if to_regclass('public."rateLimit"') is not null then
          grant select, insert, update, delete on public."rateLimit" to app_runtime;
        end if;
+       -- Credits (migrations/0003_credits.sql): the ledger is append-only, so no update or delete.
+       if to_regclass('public.credit_ledger') is not null then
+         grant select, insert on public.credit_ledger to app_runtime;
+       end if;
+       if to_regclass('public.credit_daily_questions') is not null then
+         grant select, insert, update on public.credit_daily_questions to app_runtime;
+       end if;
      end $$`,
     "revoke create on schema public from public",
   ]) {

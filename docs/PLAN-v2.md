@@ -87,6 +87,15 @@ provider pages it reads.
   guide Q&A free (10/day, small model) · draft a document 1 · config check 1 · review pack 3 ·
   research a new app 3 · agent tasks quoted upfront and approved. Own AI key → 0 credits
   (live research still needs the user's Firecrawl key or 1 credit for ours).
+  - **Done (ledger, shipped dark):** `migrations/0003_credits.sql` + `src/lib/credits.ts`. Any new
+    account (Google, GitHub or email code) gets 5 credits once (Better Auth `user.create.after` hook,
+    unique index). Guide Q&A free 10/day (UTC) per account, draft 1, review pack 3, research a new
+    app 3. Holds take a per-user advisory lock, so two requests can't double-spend; a failure
+    refunds; each hold closes once. Gating in `/api/chat` and `/api/generate` (401 sign in, 402 out
+    of credits) runs only when `authConfigured()`; the per-IP limits and spend cap stay underneath.
+    `GET /api/credits` → `{ balance, freeQuestionsLeft }`. Slack and MCP stay on the anonymous
+    budget until personal API tokens exist. To switch on: `npm run db:migrate-auth`.
+    Still to do: BYOK = 0 credits, config check (1), quoted agent tasks, removing the global budget.
 - **Payments**: Stripe Checkout credit packs (e.g. $5 → 60 credits), webhook writes `purchase`
   rows. Subscription later if usage supports it. Needs: Stripe account (you).
 - Remove the global $1.80 budget path. Keep per-user rate limits for abuse, not cost.

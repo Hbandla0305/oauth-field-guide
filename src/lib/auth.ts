@@ -6,6 +6,7 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { emailConfigured, sendEmail, signInCodeEmail } from "./email";
+import { grantSignup } from "./credits";
 import { headers } from "next/headers";
 import { SITE_URL } from "./site";
 
@@ -65,6 +66,21 @@ function build() {
     // No passwords are ever stored: social sign-in, or a one-time code by email.
     emailAndPassword: { enabled: false },
     socialProviders: socialProviders(),
+    // Sign-up grants the starting credits (once per account: the ledger's unique index makes a
+    // repeat a no-op). A failure is logged and never blocks sign-up.
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
+            try {
+              await grantSignup(user.id);
+            } catch (e) {
+              console.error("signup credit grant failed", { userId: user.id, error: e instanceof Error ? e.message : e });
+            }
+          },
+        },
+      },
+    },
     // Provider tokens are stored encrypted (keyed off BETTER_AUTH_SECRET), not in plain text.
     account: { encryptOAuthTokens: true },
     // Counts live in the database: on serverless, in-memory limits reset per instance and barely

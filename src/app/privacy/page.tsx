@@ -73,6 +73,12 @@ const ROWS: DataRow[] = [
     kept: "Deleted when you remove the key or delete your account.",
   },
   {
+    data: "Waitlist sign-ups",
+    why: "To record which paid plan or credit pack you asked to join the waitlist for, before checkout opens.",
+    where: "Our database: your account id, the plan and the date you joined.",
+    kept: "Until that plan launches or you delete your account.",
+  },
+  {
     data: "Questions to the assistant and product details",
     why: "To answer your question, draft text for you, or build a review pack.",
     where: "Sent to OpenAI or Groq to produce the answer. We keep a short usage record (see the next row), not the conversation.",

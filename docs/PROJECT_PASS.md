@@ -10,6 +10,12 @@ Status: draft for owner sign-off · 2026-11-29 · builds on P4 (projects workspa
 3. **Your own API key is free**: once a key passes a test call, AI actions cost no credits.
 4. **The project pass is the product**: a one-time purchase that takes **one app through one
    provider's approval**, from setup to "any user can connect", with our AI included.
+   **Price (decided): $19, one flat price for every provider.** No per-difficulty tiers.
+5. **Credit packs (decided)**: 50 credits $5; 120 credits $10 (save 17%); 300 credits $20
+   (save 33%); 1,000 credits $50 (save 50%). Credits never expire.
+
+Checkout isn't built yet: `/pricing` is live with "Join the waitlist" on the pass and every pack
+(`migrations/0005_waitlist.sql`, `POST /api/waitlist`). See docs/PRICING.md.
 
 The pass sells an outcome, so it must not be usable as a cheap, unlimited AI subscription or be
 shared across apps, people or providers. Every rule below exists to close a specific workaround.
@@ -27,7 +33,8 @@ A pass is bound to exactly one **project** = one buyer account × one provider �
 
 **Valid for:** the provider's own worst-case wait plus buffer:
 `max(30 days, guide.timeToProd.hours.max × 1.5)`, capped at 180 days. Google restricted
-(6 to 10 weeks) gets 105 days; GitHub (same day) gets 30. Shown at checkout as a date.
+(6 to 10 weeks) gets 105 days; GitHub (same day) gets 30. Shown at checkout as a date. On the
+pricing page this reads: "Valid for the provider's own review window, up to 180 days".
 
 **After expiry** the project stays readable forever (documents, history, exports). AI actions,
 outreach and monitoring stop; the project can be extended once with a smaller **extension pass**
@@ -47,17 +54,21 @@ if the provider review is still open.
 **Not included:** researching other apps, any work for a different provider or app, general
 chat unrelated to OAuth setup, team seats (Team plan, later).
 
-### AI spend ceiling by provider tier (our cost, not shown to users)
+### AI spend ceiling (our cost, not shown to users)
 
-| Tier (guide `verdict.difficulty`) | Pass price | Spend ceiling (our AI cost) |
+The price is a flat $19 for every provider. The spend ceiling can still differ by provider tier
+(guide `verdict.difficulty`), since a gated review needs more drafting rounds than a trivial one:
+
+| Tier | Pass price | Spend ceiling (our AI cost) |
 |---|---|---|
-| Trivial | [PRICE] (or not sold: these go live the same day) | [CEILING] |
-| Moderate | [PRICE] | [CEILING] |
-| Hard | [PRICE] | [CEILING] |
-| Gated | [PRICE] | [CEILING] |
+| Trivial | $19 | [CEILING] |
+| Moderate | $19 | [CEILING] |
+| Hard | $19 | [CEILING] |
+| Gated | $19 | [CEILING] |
 
-Rule of thumb: ceiling ≤ 15% of price. At today's costs (about $0.02 a draft, $0.05 to $0.15 a
-research run) a $5 ceiling is 100+ heavy actions, far beyond a real approval.
+Rule of thumb: ceiling ≤ 15% of price, so at most about $2.85 per pass. At today's costs (about
+$0.02 a draft, $0.05 to $0.15 a research run) that is still 20+ heavy actions, well beyond a real
+approval.
 
 ## Workarounds and the controls that close them
 
@@ -76,7 +87,7 @@ research run) a $5 ceiling is 100+ heavy actions, far beyond a real approval.
 | 11 | Your-own-key users skip the pass and still get the workspace | Your own key covers **AI cost only**. Projects, hosted pages, reminders, monitoring and provider API actions need a pass (they cost us beyond tokens) | Feature gates |
 | 12 | Farm free credits with throwaway emails instead of buying | 5 credits once per account; one grant per network per day; credits never stack with a pass | Sign-up hook, rate limits |
 | 13 | Chargeback after use | Stripe Radar; usage log as evidence; pass frozen during a dispute | Stripe webhook |
-| 14 | Buy a cheap tier and point it at a hard provider | Price tier comes from the provider's guide at checkout and is fixed to that provider | Checkout |
+| 14 | Buy a pass for one provider and point it at another | The provider is fixed at checkout (one flat price, so there is no cheaper tier to game) | Checkout |
 
 ## How it fits with credits and your own key
 
@@ -100,15 +111,17 @@ research run) a $5 ceiling is 100+ heavy actions, far beyond a real approval.
 
 ## Open decisions for the owner
 
-1. Pass prices per tier, and whether Trivial providers sell a pass at all.
-2. Duration formula (above) and the extension pass price.
-3. Refund window (24h before identity lock is proposed).
-4. Top-up pack sizes and prices, and whether credits expire (proposed: never).
-5. Whether a pass includes 1 human review of the submission (a premium add-on later?).
+1. ~~Pass prices~~: decided, $19 flat per provider approval.
+2. ~~Top-up packs and expiry~~: decided, four packs ($5 / $10 / $20 / $50), credits never expire.
+3. Spend ceilings per tier (above).
+4. Duration formula (above) and the extension pass price.
+5. Refund window (24h before identity lock is proposed).
+6. Whether a pass includes 1 human review of the submission (a premium add-on later?).
 
 ## Build order
 
 1. P2 finishes (accounts, credits, your own key): in progress.
 2. P4 projects workspace with the `project` model, identity lock, hosted pages, outreach caps.
 3. Payments: Stripe Checkout for passes and top-ups, webhooks, refunds, disputes.
-4. Pass enforcement: scope checks, spend ceiling, daily caps, expiry, then switch the pricing page on.
+4. Pass enforcement: scope checks, spend ceiling, daily caps, expiry, then replace the pricing
+   page's "Join the waitlist" buttons with checkout.

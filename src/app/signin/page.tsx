@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BorderBeam } from "@/components/auth/border-beam";
+import { BorderBeam } from "@/components/ui/border-beam";
 import { AlertIcon } from "@/components/auth/marks";
 import { ModeToggle } from "@/components/auth/mode-toggle";
-import { TextEffect } from "@/components/auth/text-effect";
+import { TextEffect } from "@/components/ui/text-effect";
 import { TrustPanel } from "@/components/auth/trust-panel";
 import { emailSignInEnabled, enabledProviders, getSession } from "@/lib/auth";
 import { SIGNUP_CREDITS } from "@/lib/credits";

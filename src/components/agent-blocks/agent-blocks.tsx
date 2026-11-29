@@ -6,7 +6,7 @@ import { usePlayable } from "@/components/ui/use-playable";
 import { COMPACT_IDS, CORE_CAPTION, PERSON_CAPTION, PLANNED, SHIPPED, type GlyphId, type Tool } from "./data";
 import { Glyph } from "./glyphs";
 import { COMPACT, NARROW, WIDE, route, type Box, type Layout, type Slot } from "./layout";
-import { Beam, BorderBeam, Tilt } from "./primitives";
+import { Beam, SvgBorderBeam, Tilt } from "./primitives";
 import { AGENT_BLOCKS_CSS } from "./styles";
 
 /*
@@ -66,7 +66,7 @@ function Block({
     <Tilt className="ab-tilt" factor={interactive ? 5 : 0}>
       <span className="ab-face">
         {children}
-        {active && <BorderBeam />}
+        {active && <SvgBorderBeam />}
       </span>
     </Tilt>
   );

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { BorderBeam } from "./border-beam";
-import { NumberTicker } from "./number-ticker";
+import { BorderBeam } from "@/components/ui/border-beam";
+import { NumberTicker } from "@/components/ui/number-ticker";
 import type { CreditPack, CreditPrice, Faq, Plan, PlanAction, TeamLine } from "./types";
 import { WaitlistButton } from "./waitlist";
 
@@ -43,7 +43,7 @@ export function PlanGrid({ plans }: { plans: Plan[] }) {
     <ul className={`panels grid-cols-1 ${COLS[Math.min(plans.length, 4)] ?? ""}`} aria-label="Plans">
       {plans.map((p, i) => (
         <li key={p.id} data-reveal-item style={{ "--i": i } as CSSProperties} className="relative flex flex-col gap-6 p-6 sm:p-7">
-          {p.featured && <BorderBeam />}
+          {p.featured && <BorderBeam size={90} delay={0} laps={2} borderWidth={1.5} outset={false} gradient="linear-gradient(to left in oklab, var(--c-accent), var(--c-person), transparent)" ease="linear" fade="out" startOnView />}
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <h3 className="text-[1.375rem] leading-tight">{p.name}</h3>
@@ -96,12 +96,12 @@ export function PackGrid({ packs, perCredit, saving, packName }: { packs: Credit
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-muted">Per credit</dt>
                 <dd>
-                  <NumberTicker value={perCredit(p)} decimals={3} prefix="$" delay={0.08 * i} className="text-ink" />
+                  <NumberTicker value={perCredit(p)} decimals={3} prefix="$" delay={0.08 * i} duration={0.7} amount={0.6} reserveWidth className="measured text-ink" />
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-muted">Saving</dt>
-                <dd className={save > 0 ? "text-ok" : "text-muted"}>{save > 0 ? <NumberTicker value={save} prefix="−" suffix="%" delay={0.08 * i + 0.1} /> : <span className="measured">base</span>}</dd>
+                <dd className={save > 0 ? "text-ok" : "text-muted"}>{save > 0 ? <NumberTicker value={save} prefix="−" suffix="%" delay={0.08 * i + 0.1} duration={0.7} amount={0.6} reserveWidth className="measured" /> : <span className="measured">base</span>}</dd>
               </div>
             </dl>
             <p className="text-sm text-muted">{save === best && save > 0 ? "Lowest price per credit" : save > 0 ? `Save ${save}% on every credit` : "The smallest top-up"}</p>

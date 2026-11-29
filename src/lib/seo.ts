@@ -84,7 +84,7 @@ export function guideJsonLd(guide: Guide): object[] {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Guides", item: `${SITE_URL}/#guides` },
+        { "@type": "ListItem", position: 1, name: "Guides", item: `${SITE_URL}/guides` },
         { "@type": "ListItem", position: 2, name: app, item: url },
       ],
     },

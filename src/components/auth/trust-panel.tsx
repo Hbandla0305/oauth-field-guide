@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { BYOK_PRICE, PRICES, SIGNUP_CREDITS } from "@/lib/credits";
 import type { ProviderId } from "@/lib/auth";
 import { CreditMeter } from "./credit-meter";
-import { NumberTicker } from "./number-ticker";
+import { NumberTicker } from "@/components/ui/number-ticker";
 import { CheckIcon, EnvelopeIcon, GitHubMark, GoogleG, KeyIcon, LockIcon, TrashIcon } from "./marks";
 
 // What each sign-in method shares with us. These match the scopes pinned in src/lib/auth.ts:

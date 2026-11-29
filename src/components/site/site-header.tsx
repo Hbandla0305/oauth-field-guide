@@ -9,7 +9,7 @@ import { AccountMenu, SignupLink } from "@/components/account-menu";
 import { PaletteTrigger, openPalette } from "@/components/ui/command-palette";
 import { authClient } from "@/lib/auth-client";
 import { PRODUCT, RESOURCES, SIGNUP_HREF, type NavItem } from "./nav";
-import { HoverHighlight } from "./hover-highlight";
+import { HoverHighlight } from "@/components/ui/hover-highlight";
 import { Wordmark } from "./wordmark";
 
 const EASE = [0.16, 1, 0.3, 1] as const;

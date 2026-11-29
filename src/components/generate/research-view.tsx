@@ -81,7 +81,7 @@ export function ResearchView(props: ResearchViewProps) {
               <p className="text-ink">{error}</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/#guides" className="btn btn-primary">
+              <Link href="/guides" className="btn btn-primary">
                 Browse all guides
               </Link>
               <PaletteButton className="btn">Search for another app</PaletteButton>
@@ -112,7 +112,7 @@ export function ConfirmStart({ app, onStart }: { app: string; onStart: () => voi
         <button type="button" onClick={onStart} className="btn btn-primary">
           Start research
         </button>
-        <Link href="/#guides" className="btn">
+        <Link href="/guides" className="btn">
           Browse all guides
         </Link>
       </div>
@@ -126,7 +126,7 @@ export function NoApp() {
       <h1 className="text-[clamp(2.5rem,4.6vw,4rem)] leading-[1.04]">Which app?</h1>
       <p className="max-w-[52ch] text-lg text-ink-2">Pick an app on the home page, or search for one, to open its guide or research a new one.</p>
       <div className="mt-1">
-        <Link href="/#guides" className="btn btn-primary">
+        <Link href="/guides" className="btn btn-primary">
           Browse all guides
         </Link>
       </div>

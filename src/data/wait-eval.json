@@ -93,7 +93,7 @@
     {
       "id": "google-basic-2025-github-artsdata-1",
       "slug": "google",
-      "tier": "basic",
+      "tier": "branded",
       "clock": "prod",
       "observedHours": 456,
       "observedOn": "2025-06",
@@ -107,7 +107,7 @@
     {
       "id": "google-basic-2025-github-tsutaj-1",
       "slug": "google",
-      "tier": "basic",
+      "tier": "branded",
       "clock": "prod",
       "observedHours": 456,
       "observedOn": "2025-08",
@@ -121,7 +121,7 @@
     {
       "id": "shopify-app-store-2026-shopifydev-power-1",
       "slug": "shopify",
-      "tier": "app-store",
+      "tier": "standard",
       "clock": "prod",
       "observedHours": 864,
       "observedOn": "2026-03",
@@ -135,7 +135,7 @@
     {
       "id": "shopify-app-store-2026-shopifydev-syed-1",
       "slug": "shopify",
-      "tier": "app-store",
+      "tier": "standard",
       "clock": "prod",
       "observedHours": 504,
       "observedOn": "2026-02",
@@ -149,7 +149,7 @@
     {
       "id": "shopify-app-store-2026-devto-sixteen-days-1",
       "slug": "shopify",
-      "tier": "app-store",
+      "tier": "standard",
       "clock": "prod",
       "observedHours": 384,
       "observedOn": "2026-09",
@@ -163,7 +163,7 @@
     {
       "id": "shopify-app-store-2026-shopifydev-morgan-1",
       "slug": "shopify",
-      "tier": "app-store",
+      "tier": "standard",
       "clock": "prod",
       "observedHours": 504,
       "observedOn": "2026-08",
@@ -177,7 +177,7 @@
     {
       "id": "shopify-app-store-2026-shopifydev-jeremy-1",
       "slug": "shopify",
-      "tier": "app-store",
+      "tier": "standard",
       "clock": "prod",
       "observedHours": 600,
       "observedOn": "2026-05",
@@ -191,7 +191,7 @@
     {
       "id": "shopify-app-store-2025-shopifydev-staff-1",
       "slug": "shopify",
-      "tier": "app-store",
+      "tier": "standard",
       "clock": "prod",
       "observedHours": 504,
       "observedOn": "2025-09",
@@ -205,7 +205,7 @@
     {
       "id": "zoom-marketplace-2026-sponja-1",
       "slug": "zoom",
-      "tier": "marketplace",
+      "tier": "user",
       "clock": "prod",
       "observedHours": 480,
       "observedOn": "2026-05",
@@ -233,7 +233,7 @@
     {
       "id": "atlassian-marketplace-2020-cdac-czomba88-1",
       "slug": "atlassian",
-      "tier": "marketplace",
+      "tier": "approved",
       "clock": "prod",
       "observedHours": 864,
       "observedOn": "2020-09",
@@ -247,7 +247,7 @@
     {
       "id": "atlassian-marketplace-2019-cdac-brendan-1",
       "slug": "atlassian",
-      "tier": "marketplace",
+      "tier": "approved",
       "clock": "prod",
       "observedHours": 360,
       "observedOn": "2019-10",
@@ -261,7 +261,7 @@
     {
       "id": "atlassian-marketplace-2020-cdac-richardtlea-1",
       "slug": "atlassian",
-      "tier": "marketplace",
+      "tier": "approved",
       "clock": "prod",
       "observedHours": 192,
       "observedOn": "2020-01",
@@ -275,7 +275,7 @@
     {
       "id": "meta-advanced-2026-bundlesocial-1",
       "slug": "meta",
-      "tier": "advanced",
+      "tier": "instagram",
       "clock": "prod",
       "observedHours": 432,
       "observedOn": "2026-05",
@@ -289,7 +289,7 @@
     {
       "id": "meta-advanced-2025-bundlesocial-1",
       "slug": "meta",
-      "tier": "advanced",
+      "tier": "instagram",
       "clock": "prod",
       "observedHours": 48,
       "observedOn": "2025-06",
@@ -303,7 +303,7 @@
     {
       "id": "microsoft-multi-tenant-2026-github-restmail-1",
       "slug": "microsoft",
-      "tier": "multi-tenant",
+      "tier": "signin",
       "clock": "dev",
       "observedHours": 24,
       "observedOn": "2026-10",
@@ -331,7 +331,7 @@
     {
       "id": "discord-privileged-intents-2026-zikeji-1",
       "slug": "discord",
-      "tier": "privileged-intents",
+      "tier": "bot-privileged",
       "clock": "prod",
       "observedHours": 3048,
       "observedOn": "2026-10",
@@ -431,7 +431,7 @@
     {
       "id": "meta-business-verification-2026-atmeta-181550-1",
       "slug": "meta",
-      "tier": "business-verification",
+      "tier": "instagram",
       "clock": "prod",
       "observedHours": 744,
       "observedOn": "2026-11",

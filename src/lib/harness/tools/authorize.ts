@@ -1,7 +1,19 @@
 // Pure parts of check_redirect_uri: known authorize endpoints, secret detection, and how a logged-out
 // authorize response is classified. No I/O here, so scripts/harness-tools-check.ts covers it offline.
 
-export type Verdict = "ok" | "redirect_uri_mismatch" | "invalid_client" | "invalid_scope" | "unknown";
+export type Verdict = "ok" | "needs_sign_in" | "redirect_uri_mismatch" | "invalid_client" | "invalid_scope" | "unknown";
+
+// Live spot-check, 2026-12-05 (made-up client IDs, redirect https://example.com/oauth/callback, signed out):
+//   google, youtube, google-ads: invalid_client before sign-in (validated up front).
+//   linkedin: invalid_client before sign-in (validated up front).
+//   microsoft: 200 sign-in page with no AADSTS code, even for a fake client ID.
+//   github: 302 to /login. atlassian: 302 to id.atlassian.com. zoom: 302 to its sign-in.
+//   slack, dropbox, hubspot, notion: 200 page with no clear signal.
+// So most providers only check client_id and redirect_uri after someone signs in. Reaching a sign-in
+// page proves nothing for them: only providers in this list may return "ok"; the rest (and every
+// provider found through OAuth discovery) return "needs_sign_in". Errors shown before sign-in
+// (redirect_uri_mismatch, invalid_client, invalid_scope) still count for any provider.
+export const VALIDATES_BEFORE_SIGN_IN: ReadonlySet<string> = new Set(["google", "youtube", "google-ads", "linkedin"]);
 
 export type Endpoint = {
   url: string;
@@ -114,7 +126,7 @@ const INVALID_SCOPE = [/\binvalid_scope\b/i, /AADSTS70011/, /AADSTS650053/, /\bb
 const LOGIN_PATH = /(^|\/)(login|signin|sign_in|sign-in|servicelogin|identifier|oauthchooseaccount|accountchooser|consent|session|authorize\/(consent|resume))(\/|$|\?)/i;
 const LOGIN_BODY = [/type=["']?password/i, /name=["']?loginfmt/i, /"urlPost"\s*:/, /\$Config\s*=/, /<form[^>]+(login|signin|session)/i, /id=["']?signin/i];
 
-export function matchVerdict(text: string): Exclude<Verdict, "ok" | "unknown"> | null {
+export function matchVerdict(text: string): Exclude<Verdict, "ok" | "needs_sign_in" | "unknown"> | null {
   if (MISMATCH.some((re) => re.test(text))) return "redirect_uri_mismatch";
   if (INVALID_SCOPE.some((re) => re.test(text))) return "invalid_scope";
   if (INVALID_CLIENT.some((re) => re.test(text))) return "invalid_client";

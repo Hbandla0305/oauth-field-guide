@@ -8,6 +8,7 @@ import {
   decodeGoogleAuthError,
   errorCode,
   KNOWN_ENDPOINTS,
+  VALIDATES_BEFORE_SIGN_IN,
   looksLikeLoginPage,
   looksLikeLoginUrl,
   matchVerdict,
@@ -40,7 +41,7 @@ const Evidence = z.object({
 });
 
 const Output = z.object({
-  verdict: z.enum(["ok", "redirect_uri_mismatch", "invalid_client", "invalid_scope", "unknown", "unsupported"]),
+  verdict: z.enum(["ok", "needs_sign_in", "redirect_uri_mismatch", "invalid_client", "invalid_scope", "unknown", "unsupported"]),
   provider: z.string(),
   explanation: z.string(),
   authorizeUrl: z.string().nullable(),
@@ -50,7 +51,8 @@ const Output = z.object({
 type Output = z.infer<typeof Output>;
 
 const EXPLAIN: Record<Verdict, string> = {
-  ok: "The provider accepted the client ID and redirect URI and sent the request on to its sign-in or consent page. Some providers check more after sign-in, so finish with one real sign-in.",
+  ok: "The provider checked the client ID and redirect URI before sign-in and sent the request on to its sign-in or consent page. Finish with one real sign-in to confirm the scopes.",
+  needs_sign_in: "This provider only checks the client ID and redirect URI after someone signs in, so a signed-out check can't confirm them. Open the authorize URL in a private window and sign in with a test account.",
   redirect_uri_mismatch: "The provider does not have this exact redirect URI registered for the client. Add it in the provider's console character for character (scheme, host, path, trailing slash) and check again.",
   invalid_client: "The provider does not recognise this client ID. Check you copied the client ID (not the secret) from the right app and environment, and that the app is not deleted.",
   invalid_scope: "The client and redirect URI may be fine, but at least one requested scope is not valid or not enabled for this app.",
@@ -113,6 +115,9 @@ export async function checkRedirect(input: z.infer<typeof Input>, ctx: ToolConte
     evidence: { ...ev, hops },
   });
 
+  // Reaching sign-in only proves the client and redirect URI for providers that check them first.
+  const reachedSignIn = VALIDATES_BEFORE_SIGN_IN.has(provider) && Boolean(KNOWN_ENDPOINTS[provider]) ? "ok" : "needs_sign_in";
+
   let url = new URL(authorizeUrl);
   for (let i = 0; i < MAX_HOPS; i++) {
     let hop;
@@ -142,7 +147,7 @@ export async function checkRedirect(input: z.infer<typeof Input>, ctx: ToolConte
       if (!onProvider(next)) {
         return done("unknown", { status: hop.status, errorCode: null, host: next.hostname }, `The provider redirected to ${next.hostname} without an error; the check stops there.`);
       }
-      if (looksLikeLoginUrl(next)) return done("ok", { status: hop.status, errorCode: null, host: next.hostname });
+      if (looksLikeLoginUrl(next)) return done(reachedSignIn, { status: hop.status, errorCode: null, host: next.hostname });
       url = next;
       continue;
     }
@@ -151,7 +156,7 @@ export async function checkRedirect(input: z.infer<typeof Input>, ctx: ToolConte
     const code = errorCode(hop.body) ?? errorCode(text);
     const verdict = matchVerdict(text);
     if (verdict) return done(verdict, { status: hop.status, errorCode: code, host: url.hostname });
-    if (hop.status === 200 && looksLikeLoginPage(hop.body)) return done("ok", { status: hop.status, errorCode: null, host: url.hostname });
+    if (hop.status === 200 && looksLikeLoginPage(hop.body)) return done(reachedSignIn, { status: hop.status, errorCode: null, host: url.hostname });
     if (hop.status === 404 && provider === "github") return done("invalid_client", { status: 404, errorCode: null, host: url.hostname }, "GitHub answers 404 for an unknown client ID.");
     return done("unknown", { status: hop.status, errorCode: code, host: url.hostname });
   }
@@ -161,7 +166,7 @@ export async function checkRedirect(input: z.infer<typeof Input>, ctx: ToolConte
 export const checkRedirectUri = defineTool({
   name: "check_redirect_uri",
   description:
-    "Check a provider OAuth client's client ID and redirect URI against the live authorize endpoint, logged out and without any secret. Classifies the result as ok, redirect_uri_mismatch, invalid_client, invalid_scope, unknown, or unsupported (no known endpoint). Never pass a client secret.",
+    "Check a provider OAuth client's client ID and redirect URI against the live authorize endpoint, logged out and without any secret. Classifies the result as ok, needs_sign_in (provider checks only after sign-in; tell the person to try the authorize URL signed in), redirect_uri_mismatch, invalid_client, invalid_scope, unknown, or unsupported (no known endpoint). Never pass a client secret.",
   risk: "verify",
   input: Input,
   output: Output,

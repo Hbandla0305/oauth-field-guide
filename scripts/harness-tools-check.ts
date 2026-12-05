@@ -177,6 +177,7 @@ async function main() {
     const r = out(await call("check_redirect_uri", { slug: c.slug, clientId: c.clientId, redirectUri: c.redirectUri, scopes: c.scopes }, ctx));
     check(`check_redirect_uri ${c.name}`, r.verdict === c.expect, r);
     check(`check_redirect_uri ${c.name}: never follows into login or the app`, ctx.probed.length === 1 && ctx.probed.every((u) => !u.includes("/login?") && !u.startsWith("https://app.example.com")), ctx.probed);
+    if (c.expect === "needs_sign_in") check(`check_redirect_uri ${c.name}: tells the person to sign in`, typeof r.authorizeUrl === "string" && /private window and sign in/.test(r.explanation), r);
     check(`check_redirect_uri ${c.name}: evidence`, r.evidence?.hops?.length === 1 && typeof r.evidence.host === "string", r.evidence);
   }
   const g1 = out(await call("check_redirect_uri", { slug: "google", clientId: "1-a.apps.googleusercontent.com", redirectUri: "https://app.example.com/cb" }, fakeCtx({ hops: fixtures.cases[0].hops })));
@@ -218,7 +219,7 @@ async function main() {
   check("check_redirect_uri ignores discovery off the provider's domain", out(await call("check_redirect_uri", { slug: "aircall", clientId: "abc", redirectUri: "https://app.example.com/cb" }, offDomain)).verdict === "unsupported");
   const discovered = fakeCtx({ discover: "https://auth.aircall.io/oauth/authorize", hops: [{ status: 302, location: "https://auth.aircall.io/login", body: "" }] });
   const d1 = out(await call("check_redirect_uri", { slug: "aircall", clientId: "abc", redirectUri: "https://app.example.com/cb" }, discovered));
-  check("check_redirect_uri uses discovery on the provider's domain", d1.verdict === "ok" && d1.authorizeUrl.startsWith("https://auth.aircall.io/oauth/authorize"), d1);
+  check("check_redirect_uri uses discovery on the provider's domain (needs sign-in)", d1.verdict === "needs_sign_in" && d1.authorizeUrl.startsWith("https://auth.aircall.io/oauth/authorize"), d1);
 
   // --- draft_document ---------------------------------------------------------------------------
   const draftText = "# Privacy policy for Mailbot\n\n[Your company] runs Mailbot — an email helper. We keep data for [Data retention period]. See [1].\n\n" + GOOGLE_LIMITED_USE;

@@ -77,6 +77,9 @@ export function AccountMenu() {
           <Link href="/account" role="menuitem" onClick={() => setOpen(false)} className="block w-full rounded-[4px] px-3 py-2 text-left text-[0.9375rem] text-ink hover:bg-faint">
             Account
           </Link>
+          <Link href="/agent/runs" role="menuitem" onClick={() => setOpen(false)} className="block w-full rounded-[4px] px-3 py-2 text-left text-[0.9375rem] text-ink hover:bg-faint">
+            Your agent runs
+          </Link>
           <button type="button" role="menuitem" onClick={signOut} className="w-full rounded-[4px] px-3 py-2 text-left text-[0.9375rem] text-ink hover:bg-faint">
             Sign out
           </button>

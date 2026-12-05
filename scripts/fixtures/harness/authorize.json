@@ -1,0 +1,159 @@
+{
+  "_about": "Logged-out authorize responses, one list of hops per case, keyed by the URL prefix each hop answers. Shapes follow what each provider returns; bodies are trimmed to the parts the classifier reads. Used by scripts/harness-tools-check.ts and the --dry evals.",
+  "cases": [
+    {
+      "name": "google ok: redirects to the sign-in page",
+      "slug": "google",
+      "clientId": "123456789012-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "ok",
+      "hops": [{ "status": 302, "location": "https://accounts.google.com/v3/signin/identifier?continue=https%3A%2F%2Faccounts.google.com%2Fsignin%2Foauth%2Fconsent&flowName=GeneralOAuthFlow", "body": "" }]
+    },
+    {
+      "name": "google mismatch: Error 400 page",
+      "slug": "google",
+      "clientId": "123456789012-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com",
+      "redirectUri": "https://app.example.com/wrong",
+      "expect": "redirect_uri_mismatch",
+      "hops": [{ "status": 400, "location": null, "body": "<html><head><title>Error 400 (OAuth 2 Error)</title><script>var x='invalid_client';</script></head><body><h1>Access blocked: This app's request is invalid</h1><p>Error 400: redirect_uri_mismatch</p><p>You can't sign in because this app sent an invalid request.</p></body></html>" }]
+    },
+    {
+      "name": "google invalid client: error page via authError",
+      "slug": "google",
+      "clientId": "000000000000-nope.apps.googleusercontent.com",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "invalid_client",
+      "hops": [{ "status": 302, "location": "https://accounts.google.com/signin/oauth/error?authError=Cg5pbnZhbGlkX2NsaWVudBIfVGhlIE9BdXRoIGNsaWVudCB3YXMgbm90IGZvdW5kLiCRAw&client_id=000000000000-nope.apps.googleusercontent.com", "body": "" }]
+    },
+    {
+      "name": "google invalid client: Error 401 page",
+      "slug": "google",
+      "clientId": "000000000000-nope.apps.googleusercontent.com",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "invalid_client",
+      "hops": [{ "status": 401, "location": null, "body": "<html><body><h1>Access blocked: Authorization Error</h1><p>The OAuth client was not found.</p><p>Error 401: invalid_client</p></body></html>" }]
+    },
+    {
+      "name": "google invalid scope",
+      "slug": "google",
+      "clientId": "123456789012-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "scopes": ["https://www.googleapis.com/auth/not.a.scope"],
+      "expect": "invalid_scope",
+      "hops": [{ "status": 400, "location": null, "body": "<html><body><p>Some requested scopes were invalid.</p><p>Error 400: invalid_scope</p></body></html>" }]
+    },
+    {
+      "name": "microsoft sign-in page with a string table needs sign-in",
+      "slug": "microsoft",
+      "clientId": "00000000-1111-2222-3333-444444444444",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "needs_sign_in",
+      "hops": [{ "status": 200, "location": null, "body": "<html><head><title>Sign in to your account</title><script>//<![CDATA[\n$Config={\"urlPost\":\"/common/login\",\"sFT\":\"x\",\"str\":{\"AADSTS700016\":\"Application not found\",\"AADSTS50011\":\"Redirect mismatch\"},\"iErrorCode\":0};\n//]]></script></head><body><form name=\"f1\" method=\"post\"><input type=\"email\" name=\"loginfmt\"></form></body></html>" }]
+    },
+    {
+      "name": "microsoft mismatch: AADSTS50011",
+      "slug": "microsoft",
+      "clientId": "00000000-1111-2222-3333-444444444444",
+      "redirectUri": "https://app.example.com/wrong",
+      "expect": "redirect_uri_mismatch",
+      "hops": [{ "status": 200, "location": null, "body": "<html><head><script>$Config={\"strServiceExceptionMessage\":\"AADSTS50011: The redirect URI 'https://app.example.com/wrong' specified in the request does not match the redirect URIs configured for the application.\",\"iErrorCode\":50011,\"urlPost\":\"/common/login\"};</script></head><body>Sorry, but we're having trouble signing you in.</body></html>" }]
+    },
+    {
+      "name": "microsoft invalid client: AADSTS700016",
+      "slug": "microsoft",
+      "clientId": "99999999-1111-2222-3333-444444444444",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "invalid_client",
+      "hops": [{ "status": 400, "location": null, "body": "<html><head><script>$Config={\"strServiceExceptionMessage\":\"AADSTS700016: Application with identifier '99999999-1111-2222-3333-444444444444' was not found in the directory 'Microsoft Accounts'.\",\"iErrorCode\":700016};</script></head><body>Sorry, but we're having trouble signing you in.</body></html>" }]
+    },
+    {
+      "name": "github login redirect needs sign-in",
+      "slug": "github",
+      "clientId": "Ov23liAbCdEfGhIjKlMn",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "needs_sign_in",
+      "hops": [{ "status": 302, "location": "https://github.com/login?client_id=Ov23liAbCdEfGhIjKlMn&return_to=%2Flogin%2Foauth%2Fauthorize%3Fclient_id%3DOv23liAbCdEfGhIjKlMn", "body": "" }]
+    },
+    {
+      "name": "github mismatch: error sent back to the registered callback",
+      "slug": "github",
+      "clientId": "Ov23liAbCdEfGhIjKlMn",
+      "redirectUri": "https://app.example.com/wrong",
+      "expect": "redirect_uri_mismatch",
+      "hops": [{ "status": 302, "location": "https://app.example.com/oauth/callback?error=redirect_uri_mismatch&error_description=The+redirect_uri+MUST+match+the+registered+callback+URL+for+this+application.&state=oauth-pilot-check", "body": "" }]
+    },
+    {
+      "name": "github invalid client: 404",
+      "slug": "github",
+      "clientId": "Ov23liDoesNotExist00",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "invalid_client",
+      "hops": [{ "status": 404, "location": null, "body": "<html><body><h1>Page not found</h1></body></html>" }]
+    },
+    {
+      "name": "slack sign-in redirect needs sign-in",
+      "slug": "slack",
+      "clientId": "1234567890123.1234567890123",
+      "redirectUri": "https://app.example.com/slack/callback",
+      "scopes": ["chat:write", "channels:read"],
+      "expect": "needs_sign_in",
+      "hops": [{ "status": 302, "location": "https://slack.com/signin?redir=%2Foauth%2Fv2%2Fauthorize%3Fclient_id%3D1234567890123.1234567890123", "body": "" }]
+    },
+    {
+      "name": "slack mismatch: bad_redirect_uri page",
+      "slug": "slack",
+      "clientId": "1234567890123.1234567890123",
+      "redirectUri": "https://app.example.com/wrong",
+      "expect": "redirect_uri_mismatch",
+      "hops": [{ "status": 200, "location": null, "body": "<html><body><h1>Oops! Something went wrong.</h1><p>redirect_uri did not match any configured URIs. Passed URI: https://app.example.com/wrong</p><code>bad_redirect_uri</code></body></html>" }]
+    },
+    {
+      "name": "slack invalid client: invalid_client_id",
+      "slug": "slack",
+      "clientId": "1111111111111.2222222222222",
+      "redirectUri": "https://app.example.com/slack/callback",
+      "expect": "invalid_client",
+      "hops": [{ "status": 200, "location": null, "body": "<html><body><h1>Oops! Something went wrong.</h1><p>Invalid client_id parameter</p><code>invalid_client_id</code></body></html>" }]
+    },
+    {
+      "name": "atlassian redirect to id.atlassian.com needs sign-in",
+      "slug": "atlassian",
+      "clientId": "AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "needs_sign_in",
+      "hops": [{ "status": 302, "location": "https://id.atlassian.com/login?continue=https%3A%2F%2Fauth.atlassian.com%2Fauthorize", "body": "" }]
+    },
+    {
+      "name": "zoom sign-in redirect needs sign-in",
+      "slug": "zoom",
+      "clientId": "AbCdEfGhIjKlMnOpQrSt",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "needs_sign_in",
+      "hops": [{ "status": 302, "location": "https://zoom.us/signin?_rnd=1#/login", "body": "" }]
+    },
+    {
+      "name": "linkedin ok: sign-in page after up-front checks",
+      "slug": "linkedin",
+      "clientId": "86abcdefghijkl",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "ok",
+      "hops": [{ "status": 303, "location": "https://www.linkedin.com/uas/login?session_redirect=%2Foauth%2Fv2%2Flogin-success", "body": "" }]
+    },
+    {
+      "name": "linkedin invalid client",
+      "slug": "linkedin",
+      "clientId": "86doesnotexist",
+      "redirectUri": "https://app.example.com/oauth/callback",
+      "expect": "invalid_client",
+      "hops": [{ "status": 302, "location": "https://app.example.com/oauth/callback?error=invalid_client&error_description=The+passed+in+client_id+is+invalid", "body": "" }]
+    },
+    {
+      "name": "off-provider redirect without an error stops as unknown",
+      "slug": "slack",
+      "clientId": "1234567890123.1234567890123",
+      "redirectUri": "https://app.example.com/slack/callback",
+      "expect": "unknown",
+      "hops": [{ "status": 302, "location": "https://evil.example.net/phish", "body": "" }]
+    }
+  ]
+}

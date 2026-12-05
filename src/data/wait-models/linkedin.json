@@ -1,0 +1,442 @@
+{
+  "version": 1,
+  "slug": "linkedin",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "signin",
+      "label": "Sign in with LinkedIn (OpenID Connect)",
+      "scopes": [
+        "openid",
+        "profile",
+        "email"
+      ]
+    },
+    {
+      "id": "share",
+      "label": "Post as the member (Share on LinkedIn)",
+      "scopes": [
+        "openid",
+        "profile",
+        "w_member_social"
+      ]
+    },
+    {
+      "id": "community",
+      "label": "Community Management API (company pages, post analytics)",
+      "scopes": [
+        "r_organization_social",
+        "w_organization_social",
+        "rw_organization_admin",
+        "r_member_postAnalytics"
+      ]
+    },
+    {
+      "id": "ads",
+      "label": "Advertising API",
+      "scopes": [
+        "r_ads",
+        "rw_ads",
+        "r_ads_reporting"
+      ]
+    }
+  ],
+  "defaultTier": "share",
+  "parts": [
+    {
+      "id": "page",
+      "kind": "hands-on",
+      "label": "Create or pick the LinkedIn Page the app will be associated with",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.5,
+        "max": 2
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.5,
+        "max": 2
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app in the LinkedIn Developer Portal and set a redirect URL",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "page"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "add-self-serve",
+      "kind": "hands-on",
+      "label": "Add the Sign In with OpenID Connect and Share on LinkedIn products",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": [
+        "signin",
+        "share"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Share on LinkedIn is added from the Products tab with no review."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "page-verification",
+      "kind": "verification",
+      "label": "A super admin of the company Page verifies the app",
+      "clock": "dev",
+      "who": "third-party",
+      "hours": {
+        "min": 0.25,
+        "typical": 24,
+        "max": 120
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": [
+        "community"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Required before the access request; timing depends on who holds the Page admin role."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "cm-dev-request",
+      "kind": "artifacts",
+      "label": "Fill the Development tier access form with a verified business email and legal entity details",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 2,
+        "max": 24
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 3
+      },
+      "after": [
+        "page-verification"
+      ],
+      "tiers": [
+        "community"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Personal email addresses fail vetting; only registered legal organizations qualify."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "cm-dev-review",
+      "kind": "review-queue",
+      "label": "LinkedIn vets the business and use case for Development tier",
+      "clock": "dev",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 336,
+        "max": 1440
+      },
+      "handsOnHours": null,
+      "after": [
+        "cm-dev-request"
+      ],
+      "tiers": [
+        "community"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "unverified",
+        "sourceIds": [
+          "s4"
+        ],
+        "note": "LinkedIn publishes no timeline. A Dec 2025 forum post quotes LinkedIn saying 10 to 14 days."
+      },
+      "observedOn": "2025-12"
+    },
+    {
+      "id": "ads-dev-request",
+      "kind": "artifacts",
+      "label": "Apply for the Advertising API on the app's Products tab",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 4
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": [
+        "ads"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s3",
+          "s5"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "ads-dev-review",
+      "kind": "review-queue",
+      "label": "LinkedIn reviews the Advertising API application (Development tier)",
+      "clock": "dev",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 336,
+        "max": 1440
+      },
+      "handsOnHours": null,
+      "after": [
+        "ads-dev-request"
+      ],
+      "tiers": [
+        "ads"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s3",
+          "s5"
+        ],
+        "note": "No timeline is published; we reuse the Community Management range."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "cm-screencast",
+      "kind": "artifacts",
+      "label": "Finish the integration, record a narrated screencast of every use case and prepare test credentials",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 8,
+        "typical": 48,
+        "max": 168
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 8,
+        "max": 24
+      },
+      "after": [
+        "cm-dev-review"
+      ],
+      "tiers": [
+        "community"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Standard tier requires a fully integrated app and a downloadable screencast."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "cm-standard-review",
+      "kind": "partner-approval",
+      "label": "LinkedIn Standard tier review of use case, privacy policy, data storage and screencast",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 504,
+        "max": 1440
+      },
+      "handsOnHours": null,
+      "after": [
+        "cm-screencast"
+      ],
+      "tiers": [
+        "community"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s2",
+          "s3"
+        ],
+        "note": "No timeline is published and LinkedIn may decline apps that meet the minimum requirements."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "cm-rejection",
+      "kind": "change-rounds",
+      "label": "Rejected: create a new app and re-apply from Development tier",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 336,
+        "typical": 720,
+        "max": 1440
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 8,
+        "max": 16
+      },
+      "after": [
+        "cm-standard-review"
+      ],
+      "tiers": [
+        "community"
+      ],
+      "probability": 0.3,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Rejected apps cannot re-apply for the same tier; the chance is our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "ads-standard",
+      "kind": "partner-approval",
+      "label": "Request Advertising Standard tier via a Developer Support ticket and wait for review",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 504,
+        "max": 1440
+      },
+      "handsOnHours": null,
+      "after": [
+        "ads-dev-review"
+      ],
+      "tiers": [
+        "ads"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s3",
+          "s5"
+        ],
+        "note": "Needed only to edit more than 5 ad accounts. No timeline is published."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "LinkedIn: Share on LinkedIn (Microsoft Learn)",
+      "url": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin"
+    },
+    {
+      "id": "s2",
+      "title": "LinkedIn: Community Management App Review (Microsoft Learn)",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review"
+    },
+    {
+      "id": "s3",
+      "title": "LinkedIn: Increasing Access (Microsoft Learn)",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access"
+    },
+    {
+      "id": "s4",
+      "title": "n8n community: LinkedIn connection issue (Dec 2025)",
+      "url": "https://community.n8n.io/t/linkedin-connection-issue/235261"
+    },
+    {
+      "id": "s5",
+      "title": "LinkedIn: Marketing API Program Access Tiers (Microsoft Learn)",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/marketing-tiers"
+    }
+  ],
+  "notes": "Sign-in and posting as the member are self-serve and work for any member the same day. Reading a member's own posts, feed or connections has no documented path for general developers. Community Management must be the only product on its app."
+}

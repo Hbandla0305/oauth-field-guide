@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "slug": "sentry",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "read",
+      "label": "Read issues, events and projects",
+      "scopes": [
+        "org:read",
+        "project:read",
+        "event:read",
+        "team:read"
+      ]
+    },
+    {
+      "id": "write",
+      "label": "Resolve issues and create releases",
+      "scopes": [
+        "org:read",
+        "project:read",
+        "event:read",
+        "event:write",
+        "project:releases"
+      ]
+    },
+    {
+      "id": "admin",
+      "label": "Admin scopes",
+      "scopes": [
+        "org:admin",
+        "project:admin",
+        "event:admin"
+      ]
+    }
+  ],
+  "defaultTier": "read",
+  "parts": [
+    {
+      "id": "create-integration",
+      "kind": "hands-on",
+      "label": "Create an unpublished public integration in Developer Settings",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1.5
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1.5
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "install-own-org",
+      "kind": "hands-on",
+      "label": "Install it in your own organization and exchange the grant code",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "after": [
+        "create-integration"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Unpublished integrations are installable only by the creating organization."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "publish-request",
+      "kind": "artifacts",
+      "label": "Add a compliant logo, description, category and documentation link, then click Publish",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 4,
+        "max": 48
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 2,
+        "max": 8
+      },
+      "after": [
+        "install-own-org"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1",
+          "s3"
+        ],
+        "note": "Image rules are on the docs page; the form fields come from Sentry's help center listing."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "publish-review",
+      "kind": "review-queue",
+      "label": "Sentry integrations team reviews the publish request",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 336,
+        "max": 1008
+      },
+      "handsOnHours": null,
+      "after": [
+        "publish-request"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Sentry states no turnaround; the range is our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "publish-changes",
+      "kind": "change-rounds",
+      "label": "Sentry asks for changes before publishing",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 72,
+        "typical": 168,
+        "max": 504
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "publish-review"
+      ],
+      "tiers": null,
+      "probability": 0.3,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Sentry docs: Public integrations",
+      "url": "https://docs.sentry.io/organization/integrations/integration-platform/public-integration/"
+    },
+    {
+      "id": "s2",
+      "title": "Sentry docs: Partnership platform OAuth integration",
+      "url": "https://docs.sentry.io/product/partnership-platform/oauth-integration"
+    },
+    {
+      "id": "s3",
+      "title": "Sentry help center: How to submit a public integration publication request",
+      "url": "https://sentry.zendesk.com/hc/en-us/articles/41951265400987-How-to-Submit-a-Public-Integration-Publication-Request-in-Sentry"
+    }
+  ],
+  "notes": "The alternative partner OAuth route (email partnership-platform@sentry.io to have Sentry register your client) also has no published timeline. Review applies to the integration as a whole, not per scope."
+}

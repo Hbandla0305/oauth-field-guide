@@ -1,0 +1,264 @@
+{
+  "version": 1,
+  "slug": "zoom",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "user",
+      "label": "User-level meeting and recording scopes",
+      "scopes": [
+        "meeting:read:meeting",
+        "meeting:write:meeting",
+        "cloud_recording:read:list_user_recordings"
+      ]
+    },
+    {
+      "id": "admin",
+      "label": "Admin-level scopes (whole account)",
+      "scopes": [
+        "meeting:read:meeting:admin"
+      ]
+    }
+  ],
+  "defaultTier": "user",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create a General app in the Zoom App Marketplace console with redirect URL and scopes",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s5"
+        ],
+        "note": "Steps are documented; the time is our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "local-test",
+      "kind": "hands-on",
+      "label": "Install the app in your own Zoom account and run the OAuth flow",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s5"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "submission-docs",
+      "kind": "artifacts",
+      "label": "Prepare listing, technical design document, security information and a test plan",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 8,
+        "typical": 24,
+        "max": 120
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 10,
+        "max": 32
+      },
+      "after": [
+        "local-test"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "The review page lists these as required; effort is our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "functional-review",
+      "kind": "review-queue",
+      "label": "Zoom functional, usability and compliance review",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 48,
+        "typical": 168,
+        "max": 504
+      },
+      "handsOnHours": null,
+      "after": [
+        "submission-docs"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2",
+          "s4"
+        ],
+        "note": "Zoom states a first response within 5 business days. In Nov 2026 staff said reviews were significantly delayed and a developer had waited about two weeks."
+      },
+      "observedOn": "2026-11"
+    },
+    {
+      "id": "security-review",
+      "kind": "security-assessment",
+      "label": "Zoom security review: design review, scope evaluation and OWASP Top 10 testing",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 240,
+        "max": 720
+      },
+      "handsOnHours": null,
+      "after": [
+        "functional-review"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1",
+          "s3",
+          "s4"
+        ],
+        "note": "Zoom staff said security review can take up to 2 weeks (Dec 2024); the max allows for the late 2026 backlog."
+      },
+      "observedOn": "2024-12"
+    },
+    {
+      "id": "remediation-round",
+      "kind": "change-rounds",
+      "label": "Fix items from the review report and resubmit",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 72,
+        "typical": 240,
+        "max": 672
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 16,
+        "max": 40
+      },
+      "after": [
+        "security-review"
+      ],
+      "tiers": null,
+      "probability": 0.6,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Zoom sends a report of action items when an app fails; how often that happens is our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "admin-scope-scrutiny",
+      "kind": "change-rounds",
+      "label": "Extra back and forth to justify admin-level scopes",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 48,
+        "typical": 168,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "security-review"
+      ],
+      "tiers": [
+        "admin"
+      ],
+      "probability": 0.5,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Scope evaluation removes scopes that are not strictly needed."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Zoom developer docs: App review process",
+      "url": "https://developers.zoom.us/docs/distribute/app-review-process/"
+    },
+    {
+      "id": "s2",
+      "title": "Zoom developer blog: How long does app review take",
+      "url": "https://developers.zoom.us/blog/how-long-does-app-review-take/"
+    },
+    {
+      "id": "s3",
+      "title": "Zoom developer forum: App Marketplace review process (staff reply, Dec 2024)",
+      "url": "https://devforum.zoom.us/t/zoom-app-marketplace-review-process/121554"
+    },
+    {
+      "id": "s4",
+      "title": "Zoom developer forum: App review, waiting for approval (Nov 2026)",
+      "url": "https://devforum.zoom.us/t/app-review-waiting-for-approval/148122"
+    },
+    {
+      "id": "s5",
+      "title": "Zoom developer docs: Sharing private and beta apps",
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/"
+    },
+    {
+      "id": "s6",
+      "title": "Zoom developer forum: Priority review process (Oct 2026)",
+      "url": "https://devforum.zoom.us/t/zoom-marketplace-priority-review-process-how-it-works/147432"
+    }
+  ],
+  "notes": "A beta share (approval in 3 to 4 business days, capped at 10 account-level or 100 user-level additions, 4-week URLs) can reach pilot users before full review. Priority review exists only via Zoom employee sponsorship or the Gold support plan."
+}

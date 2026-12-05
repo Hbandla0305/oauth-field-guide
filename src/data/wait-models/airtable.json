@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "slug": "airtable",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "basic",
+      "label": "Read and write records and schema",
+      "scopes": [
+        "data.records:read",
+        "data.records:write",
+        "schema.bases:read"
+      ]
+    },
+    {
+      "id": "schema-write",
+      "label": "Create tables and list bases",
+      "scopes": [
+        "schema.bases:write",
+        "workspacesAndBases:read"
+      ]
+    },
+    {
+      "id": "enterprise-admin",
+      "label": "Enterprise admin scopes",
+      "scopes": [
+        "enterprise.auditLogs:read",
+        "enterprise.user:read"
+      ]
+    }
+  ],
+  "defaultTier": "basic",
+  "parts": [
+    {
+      "id": "register",
+      "kind": "hands-on",
+      "label": "Register the OAuth integration at airtable.com/create/oauth with scopes and a redirect URL",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "run-flow",
+      "kind": "hands-on",
+      "label": "Run the PKCE code flow and grant your own bases",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "register"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "legal-urls",
+      "kind": "artifacts",
+      "label": "Add a privacy policy URL and a terms of service URL to the integration",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 2,
+        "max": 48
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 1,
+        "max": 8
+      },
+      "after": [
+        "run-flow"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Required before sharing the integration with other users; the max assumes you must write the documents."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Airtable developers: OAuth integrations guide",
+      "url": "https://airtable.com/developers/web/guides/oauth-integrations"
+    },
+    {
+      "id": "s2",
+      "title": "Airtable developers: Scopes",
+      "url": "https://airtable.com/developers/web/api/scopes"
+    }
+  ],
+  "notes": "Airtable describes no review. Enterprise admin scopes only work when an enterprise admin authorizes; per-plan API call limits matter more than approval."
+}

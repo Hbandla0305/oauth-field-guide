@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "slug": "clickup",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "workspace",
+      "label": "Workspace authorization (ClickUp has no OAuth scopes)",
+      "scopes": []
+    }
+  ],
+  "defaultTier": "workspace",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "A Workspace owner or admin creates the OAuth app in Settings, Apps",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Only Workspace owners or admins can create OAuth apps."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "run-flow",
+      "kind": "hands-on",
+      "label": "Run the authorization code flow and pick Workspaces",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "ClickUp developer docs: Authentication",
+      "url": "https://developer.clickup.com/docs/authentication"
+    }
+  ],
+  "notes": "No review, listing or install cap is described, so there are no prod parts. Without scopes the token can do everything the user can in the Workspaces they pick."
+}

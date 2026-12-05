@@ -1,0 +1,312 @@
+{
+  "version": 1,
+  "slug": "shopify",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "standard",
+      "label": "Standard Admin API scopes (no customer data)",
+      "scopes": [
+        "read_products",
+        "write_products",
+        "read_inventory"
+      ]
+    },
+    {
+      "id": "pcd-l1",
+      "label": "Protected customer data, Level 1",
+      "scopes": [
+        "read_orders",
+        "read_customers"
+      ]
+    },
+    {
+      "id": "pcd-l2",
+      "label": "Protected customer data, Level 2 (name, email, phone, address fields)",
+      "scopes": [
+        "read_orders",
+        "read_customers"
+      ]
+    },
+    {
+      "id": "approval",
+      "label": "Approval-required scopes (full order history)",
+      "scopes": [
+        "read_all_orders",
+        "read_orders",
+        "read_customers"
+      ]
+    }
+  ],
+  "defaultTier": "pcd-l2",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app in the Dev Dashboard or with Shopify CLI",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 2
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 2
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s3"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "dev-store",
+      "kind": "hands-on",
+      "label": "Install on a development store and select protected fields for testing",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Apps on development stores can access customer data without review."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "store-registration",
+      "kind": "hands-on",
+      "label": "Choose public distribution and register for the Shopify App Store (one-time fee)",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 24
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "dev-store"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s3"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "pcd-request",
+      "kind": "artifacts",
+      "label": "Submit the protected customer data request with per-field reasons and data protection details",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 8,
+        "max": 72
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 3,
+        "max": 16
+      },
+      "after": [
+        "store-registration"
+      ],
+      "tiers": [
+        "pcd-l1",
+        "pcd-l2",
+        "approval"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Level 2 adds requirements such as encrypted backups, access logs and an incident response policy."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "listing",
+      "kind": "artifacts",
+      "label": "Meet the App Store requirements and prepare the listing and test instructions",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 8,
+        "typical": 48,
+        "max": 168
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 8,
+        "max": 32
+      },
+      "after": [
+        "store-registration"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Requirements apply to listed and limited visibility public apps alike."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "scope-approval",
+      "kind": "partner-approval",
+      "label": "Shopify approves read_all_orders before you can declare it",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 240,
+        "max": 720
+      },
+      "handsOnHours": null,
+      "after": [
+        "store-registration"
+      ],
+      "tiers": [
+        "approval"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "No timeline is published."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "app-review",
+      "kind": "review-queue",
+      "label": "Shopify App Store review (submitted, reviewer assigned, approved)",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 120,
+        "typical": 504,
+        "max": 1680
+      },
+      "handsOnHours": null,
+      "after": [
+        "pcd-request",
+        "listing",
+        "scope-approval"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "unverified",
+        "sourceIds": [
+          "s4",
+          "s5"
+        ],
+        "note": "No SLA is published. In Feb 2026 staff acknowledged a backlog; developers reported about 3 to 6 weeks to first look, and one over 10 weeks."
+      },
+      "observedOn": "2026-03"
+    },
+    {
+      "id": "review-paused",
+      "kind": "change-rounds",
+      "label": "Review paused for required changes; fix, resubmit and wait again",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 168,
+        "typical": 504,
+        "max": 1080
+      },
+      "handsOnHours": {
+        "min": 2,
+        "typical": 8,
+        "max": 24
+      },
+      "after": [
+        "app-review"
+      ],
+      "tiers": null,
+      "probability": 0.5,
+      "evidence": {
+        "label": "unverified",
+        "sourceIds": [
+          "s1",
+          "s4"
+        ],
+        "note": "A developer reported being sent to the back of the queue after one minor fix."
+      },
+      "observedOn": "2026-03"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Shopify: App Store review process",
+      "url": "https://shopify.dev/docs/apps/launch/app-store-review/review-process"
+    },
+    {
+      "id": "s2",
+      "title": "Shopify: Protected customer data",
+      "url": "https://shopify.dev/docs/apps/launch/protected-customer-data"
+    },
+    {
+      "id": "s3",
+      "title": "Shopify: Select a distribution method",
+      "url": "https://shopify.dev/docs/apps/launch/distribution"
+    },
+    {
+      "id": "s4",
+      "title": "Shopify developer community: Longer App Store review times (staff post, Feb 2026)",
+      "url": "https://community.shopify.dev/t/longer-app-store-review-times-what-you-need-to-know/31728"
+    },
+    {
+      "id": "s5",
+      "title": "Shopify developer community: App review taking more than 2 weeks",
+      "url": "https://community.shopify.dev/t/shopify-app-review-taking-more-than-2-weeks-is-this-normal/29646"
+    }
+  ],
+  "notes": "Custom distribution to a single store skips review and works the same day, but cannot reach any merchant. Level 2 apps may face a later data protection review that this model does not include."
+}

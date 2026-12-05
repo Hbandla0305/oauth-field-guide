@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "slug": "trello",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "member",
+      "label": "Member profile",
+      "scopes": [
+        "read:member:trello",
+        "offline_access"
+      ]
+    },
+    {
+      "id": "board",
+      "label": "Read and write boards",
+      "scopes": [
+        "read:board:trello",
+        "write:board:trello",
+        "read:organization:trello",
+        "offline_access"
+      ]
+    },
+    {
+      "id": "enterprise",
+      "label": "Enterprise data",
+      "scopes": [
+        "read:enterprise:trello",
+        "write:enterprise:trello"
+      ]
+    }
+  ],
+  "defaultTier": "board",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app in Trello's apps admin",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "oauth-client",
+      "kind": "hands-on",
+      "label": "Configure a confidential OAuth 2.0 client with callback URLs and scopes",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "run-flow",
+      "kind": "hands-on",
+      "label": "Run the code flow against your own account",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "oauth-client"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Trello docs: OAuth 2.0 client configuration",
+      "url": "https://developer.atlassian.com/cloud/trello/guides/rest-api/oauth-2-client-configuration"
+    },
+    {
+      "id": "s2",
+      "title": "Trello docs: Personal data storage and GDPR",
+      "url": "https://developer.atlassian.com/cloud/trello/guides/compliance/personal-data-storage-gdpr/"
+    }
+  ],
+  "notes": "No review is described, so there are no prod parts. Apps that store personal data must poll the compliance API every 14 days or users see a non-compliant badge; that does not block authorization."
+}

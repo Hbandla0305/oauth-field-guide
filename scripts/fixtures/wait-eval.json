@@ -1,0 +1,118 @@
+{
+  "cases": [
+    {
+      "id": "parallel-basic-prod",
+      "slug": "fixture-parallel",
+      "tier": "basic",
+      "clock": "prod",
+      "observedHours": 336,
+      "observedOn": "2026-09",
+      "source": {
+        "title": "Fixture report",
+        "url": "https://example.com/a"
+      },
+      "note": "Inside plan-for",
+      "evidence": "firsthand"
+    },
+    {
+      "id": "parallel-restricted-prod",
+      "slug": "fixture-parallel",
+      "tier": "restricted",
+      "clock": "prod",
+      "observedHours": 2600,
+      "observedOn": "2026-08",
+      "source": {
+        "title": "Fixture report",
+        "url": "https://example.com/b"
+      },
+      "note": "Longer than plan-for",
+      "evidence": "firsthand"
+    },
+    {
+      "id": "parallel-basic-dev",
+      "slug": "fixture-parallel",
+      "tier": "basic",
+      "clock": "dev",
+      "observedHours": 24.5,
+      "observedOn": "2026-10",
+      "source": {
+        "title": "Fixture report",
+        "url": "https://example.com/c"
+      },
+      "note": null,
+      "evidence": "firsthand"
+    },
+    {
+      "id": "no-model",
+      "slug": "fixture-missing",
+      "tier": "basic",
+      "clock": "prod",
+      "observedHours": 100,
+      "observedOn": "2026-10",
+      "source": {
+        "title": "Fixture report",
+        "url": "https://example.com/d"
+      },
+      "note": null,
+      "evidence": "firsthand"
+    },
+    {
+      "id": "provider-says",
+      "slug": "fixture-parallel",
+      "tier": "basic",
+      "clock": "prod",
+      "observedHours": 100,
+      "observedOn": "2026-10",
+      "evidence": "provider-statement",
+      "source": {
+        "title": "Fixture report",
+        "url": "https://example.com/provider-says"
+      },
+      "note": "Not scored by default"
+    }
+  ],
+  "lowerBounds": [
+    {
+      "id": "pending-ok",
+      "slug": "fixture-parallel",
+      "tier": "basic",
+      "clock": "prod",
+      "observedHours": 500,
+      "observedOn": "2026-10",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Fixture report",
+        "url": "https://example.com/pending-ok"
+      },
+      "note": "Still waiting, inside plan-for"
+    },
+    {
+      "id": "pending-miss",
+      "slug": "fixture-parallel",
+      "tier": "restricted",
+      "clock": "prod",
+      "observedHours": 3000,
+      "observedOn": "2026-10",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Fixture report",
+        "url": "https://example.com/pending-miss"
+      },
+      "note": "Already past plan-for"
+    },
+    {
+      "id": "pending-no-model",
+      "slug": "fixture-missing",
+      "tier": "basic",
+      "clock": "prod",
+      "observedHours": 100,
+      "observedOn": "2026-10",
+      "evidence": "secondhand",
+      "source": {
+        "title": "Fixture report",
+        "url": "https://example.com/pending-no-model"
+      },
+      "note": null
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import type { Guide } from "@/lib/guide-schema";
+import type { Guide, WaitModel } from "@/lib/guide-schema";
 import { DIFFICULTY, DifficultyBadge } from "../difficulty";
 import { EvidenceLegend, EvidenceTag, EVIDENCE, type SourceIndex } from "../evidence";
 import { InfoTip } from "../info-tip";
@@ -22,6 +22,8 @@ import { safeHref } from "@/lib/request-guard";
 import { costLabel } from "@/lib/cost";
 import { formatRange } from "@/lib/format";
 import { CopyPrompt, PendingReview, buildPrompt } from "./copy-prompt";
+import { ComputedVerdict, WaitingOn } from "./wait-estimate";
+import { estimateWait, headlineRange } from "@/lib/wait-model";
 
 // Every section is in the page (and in what search engines read); the side list jumps between
 // them. Old tab links (/guides/slack#troubleshoot) land on the same ids.
@@ -51,7 +53,20 @@ export const OWNER = {
   wait: { label: "Provider review", cls: "border border-line text-muted", hint: "Nothing to do but wait for the provider." },
 } as const;
 
-export function GuideView({ guide, markdown, creditCosts = null, pending = false }: { guide: Guide; markdown: string; creditCosts?: CreditCosts | null; pending?: boolean }) {
+export function GuideView({
+  guide,
+  markdown,
+  creditCosts = null,
+  pending = false,
+  waitModel = null,
+}: {
+  guide: Guide;
+  markdown: string;
+  creditCosts?: CreditCosts | null;
+  pending?: boolean;
+  // When present, both waits are computed from it for the tier picked on the page.
+  waitModel?: WaitModel | null;
+}) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatTask, setChatTask] = useState<AssistantTask | null>(null);
   // What the assistant is drafting right now; the button that asked for it shimmers "Drafting…".
@@ -66,8 +81,23 @@ export function GuideView({ guide, markdown, creditCosts = null, pending = false
   const drafting = (title: string) => working?.kind === "draft" && working.title === title;
   const paperwork = () => (firstAgentStep ? doWithAI({ kind: "draft", title: firstAgentStep.title, detail: firstAgentStep.detail }) : setChatOpen(true));
   const paperworkBusy = firstAgentStep ? drafting(firstAgentStep.title) : false;
-  const dev = formatRange(v.timeToDev.range);
-  const prod = formatRange(v.timeToProd.range);
+  const [tier, setTier] = useState(waitModel?.defaultTier ?? "");
+  const estimate = useMemo(() => (waitModel ? estimateWait(waitModel, { tier }) : null), [waitModel, tier]);
+  const dev = estimate ? headlineRange(estimate.dev) : formatRange(v.timeToDev.range);
+  const prod = estimate ? headlineRange(estimate.prod) : formatRange(v.timeToProd.range);
+  const verdictFooter = (
+    <dl className="grid gap-5 px-6 py-5 text-[0.9375rem] md:col-span-2 md:grid-cols-[1fr_1fr_auto] md:items-start">
+      <div>
+        <dt className="text-muted">What you wait on</dt>
+        <dd className="mt-1 text-ink-2">{waitModel && estimate ? <WaitingOn model={waitModel} estimate={estimate} /> : v.timeToProd.waitingOn}</dd>
+      </div>
+      <div>
+        <dt className="text-muted">Cost</dt>
+        <dd className="mt-1 text-ink-2">{costLabel(v.cost)}</dd>
+      </div>
+      <ShareBar markdown={markdown} filename={`${guide.app.slug}-oauth-guide.md`} />
+    </dl>
+  );
 
   const counts: Partial<Record<string, number>> = {
     steps: guide.steps.length,
@@ -137,6 +167,9 @@ export function GuideView({ guide, markdown, creditCosts = null, pending = false
       {/* The verdict's one entrance on load: both readings roll up into place, then the rail fills
           from 15 minutes out to each wait. CSS keyframes, so the numbers are in the server HTML and
           never wait on scripts. When this scrolls off the top, the mini-bar takes over. */}
+      {waitModel && estimate ? (
+        <ComputedVerdict model={waitModel} estimate={estimate} onTier={setTier} footer={verdictFooter} />
+      ) : (
       <section id="verdict" aria-label="How long it takes" className="panels mt-10 md:grid-cols-2">
         <div className="px-6 pt-6 pb-5">
           <p className="flex items-center text-[0.9375rem] text-muted">
@@ -173,18 +206,9 @@ export function GuideView({ guide, markdown, creditCosts = null, pending = false
         <div className="og-rail px-6 pt-5 pb-4 md:col-span-2">
           <WaitRail dev={v.timeToDev.hours} prod={v.timeToProd.hours} label={`Works for you after ${dev}; any user after ${prod}`} />
         </div>
-        <dl className="grid gap-5 px-6 py-5 text-[0.9375rem] md:col-span-2 md:grid-cols-[1fr_1fr_auto] md:items-start">
-          <div>
-            <dt className="text-muted">What you wait on</dt>
-            <dd className="mt-1 text-ink-2">{v.timeToProd.waitingOn}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Cost</dt>
-            <dd className="mt-1 text-ink-2">{costLabel(v.cost)}</dd>
-          </div>
-          <ShareBar markdown={markdown} filename={`${guide.app.slug}-oauth-guide.md`} />
-        </dl>
+        {verdictFooter}
       </section>
+      )}
 
       <div className="mt-20 grid gap-12 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-16">
         <aside className="hidden lg:block">

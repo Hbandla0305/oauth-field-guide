@@ -2,15 +2,17 @@ import { StoredGuide, type Guide, type Difficulty } from "./guide-schema";
 import { getGeneratedGuide, listGeneratedGuides, type ReviewStatus } from "./db";
 import { RAW_GUIDES } from "@/data/guides/index";
 import { popularity } from "./popular";
+import { withComputedWait } from "./wait-models";
 
 const DIFFICULTY_ORDER: Difficulty[] = ["trivial", "moderate", "hard", "gated"];
 const TIER_ORDER = ["human-verified", "agent-researched", "agent-generated"] as const;
 
 // Invalid files are skipped rather than breaking the site; `npm run validate` reports them.
+// Guides with a wait model get their headline waits from the engine (see ./wait-models).
 export const LIBRARY: Guide[] = RAW_GUIDES.flatMap((raw) => {
   const parsed = StoredGuide.safeParse(raw);
   if (!parsed.success) console.warn(`Skipping invalid guide: ${(raw as { app?: { slug?: string } })?.app?.slug}`);
-  return parsed.success ? [parsed.data] : [];
+  return parsed.success ? [withComputedWait(parsed.data)] : [];
 }).sort(
   (a, b) =>
     TIER_ORDER.indexOf(a.verification.status) - TIER_ORDER.indexOf(b.verification.status) ||

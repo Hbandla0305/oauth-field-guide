@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { LIBRARY, isPendingReview, resolveSlug } from "@/lib/guides";
+import { waitModelFor } from "@/lib/wait-models";
 import { getGeneratedGuide } from "@/lib/db";
 import { guideToMarkdown } from "@/lib/markdown";
 import { GuideView } from "@/components/guide/guide-view";
@@ -62,7 +63,7 @@ export default async function GuidePage({ params }: Props) {
   return (
     <main className="mx-auto max-w-[1360px] px-5 pt-8 pb-32 sm:px-8">
       {indexed && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(guideJsonLd(guide)) }} />}
-      <GuideView guide={guide} markdown={guideToMarkdown(guide, url)} creditCosts={creditCosts} pending={pending} />
+      <GuideView guide={guide} markdown={guideToMarkdown(guide, url)} creditCosts={creditCosts} pending={pending} waitModel={waitModelFor(guide.app.slug)} />
       <RelatedProviders guide={guide} />
       <PageTour id="guide" steps={TOURS.guide} />
     </main>

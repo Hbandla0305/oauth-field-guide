@@ -44,3 +44,4 @@ src/data/guides/index.ts
 .env*.local
 .claude/
 .env.runtime-role.local
+src/data/wait-models-index.ts

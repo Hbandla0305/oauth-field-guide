@@ -33,8 +33,12 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
       - run: npm run lint
-      - name: Validate guides
+      - name: Validate guides and wait models
         run: npm run validate
+      - name: Wait engine checks (offline)
+        run: npm run wait-model-check
+      - name: Wait accuracy eval (report only)
+        run: npm run wait-eval
       - run: npm run check-version
       - name: Credits ledger simulation (offline)
         run: npm run credits-sim

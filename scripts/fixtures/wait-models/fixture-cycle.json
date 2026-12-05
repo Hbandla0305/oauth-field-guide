@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "slug": "fixture-cycle",
+  "researchedOn": "2026-12-05",
+  "tiers": [{ "id": "all", "label": "Any access", "scopes": [] }],
+  "defaultTier": "all",
+  "parts": [
+    {
+      "id": "a",
+      "kind": "hands-on",
+      "label": "A",
+      "clock": "dev",
+      "who": "you",
+      "hours": { "min": 1, "typical": 1, "max": 1 },
+      "handsOnHours": null,
+      "after": ["b"],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "tested", "sourceIds": [], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "b",
+      "kind": "hands-on",
+      "label": "B",
+      "clock": "dev",
+      "who": "you",
+      "hours": { "min": 1, "typical": 1, "max": 1 },
+      "handsOnHours": null,
+      "after": ["a"],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "tested", "sourceIds": [], "note": null },
+      "observedOn": null
+    }
+  ],
+  "sources": [],
+  "notes": null
+}

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "slug": "fixture-no-prod",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    { "id": "self-serve", "label": "Self-serve", "scopes": [] },
+    { "id": "partner", "label": "Partner access", "scopes": ["partner:read"] }
+  ],
+  "defaultTier": "self-serve",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app",
+      "clock": "dev",
+      "who": "you",
+      "hours": { "min": 0.25, "typical": 0.5, "max": 1 },
+      "handsOnHours": { "min": 0.25, "typical": 0.5, "max": 1 },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "sourced", "sourceIds": ["s1"], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "partner-review",
+      "kind": "partner-approval",
+      "label": "Partner approval",
+      "clock": "prod",
+      "who": "provider",
+      "hours": { "min": 168, "typical": 336, "max": 672 },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": ["partner"],
+      "probability": null,
+      "evidence": { "label": "sourced", "sourceIds": ["s1"], "note": null },
+      "observedOn": "2026-05"
+    }
+  ],
+  "sources": [
+    { "id": "s1", "title": "Provider docs", "url": "https://example.com/docs" },
+    { "id": "s2", "title": "Listed but not cited", "url": "https://example.com/extra" }
+  ],
+  "notes": "Any user here means unlimited reach; the free plan caps installs, which the parts can't express."
+}

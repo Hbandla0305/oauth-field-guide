@@ -222,11 +222,11 @@ function TierGroup({ label, tiers, tier, onTier }: { label: string; tiers: WaitM
   }
 
   return (
-    <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-2">
       <p id={labelId} className="text-[0.9375rem] text-muted">
         {label}
       </p>
-      <div role="radiogroup" aria-labelledby={labelId} onKeyDown={onKey} className="grid gap-0.5 rounded-[var(--radius-card)] border border-line p-0.5 sm:inline-flex sm:self-start lg:self-auto">
+      <div role="radiogroup" aria-labelledby={labelId} onKeyDown={onKey} className="grid gap-0.5 rounded-[var(--radius-card)] border border-line p-0.5 sm:flex sm:flex-wrap sm:self-start">
         {tiers.map((t, i) => {
           const on = t.id === tier;
           return (
@@ -242,7 +242,7 @@ function TierGroup({ label, tiers, tier, onTier }: { label: string; tiers: WaitM
               tabIndex={on || (index < 0 && i === 0) ? 0 : -1}
               onClick={() => onTier(t.id)}
               title={t.scopes.length ? t.scopes.join(", ") : undefined}
-              className={`min-h-10 rounded-[4px] px-3.5 text-left text-sm transition-colors duration-200 sm:text-center ${on ? "bg-accent-soft font-medium text-person" : "text-muted hover:bg-faint hover:text-ink"}`}
+              className={`min-h-10 rounded-[4px] px-3.5 py-2 text-left text-sm leading-snug transition-colors duration-200 ${on ? "bg-accent-soft font-medium text-person" : "text-muted hover:bg-faint hover:text-ink"}`}
             >
               {t.label}
             </button>

@@ -24,7 +24,6 @@ export const LIMITS = {
   // Signed-in requests paid with credits, and requests on the user's own key, skip the dollar caps
   // and keep the per-IP rate limits.
   monthlyBudgetUsd: 1.8, // rolling 30 days, $0.20 under the $2 ceiling
-  totalBudgetUsd: 1.8, // read only by scripts/spend.ts (a printout); the cap in force is monthlyBudgetUsd
   dailyBudgetUsd: 1.0, // so one bad day can't use up the month; per-network caps stop one abuser
   // Held while a run is in flight, then replaced by the real cost (about $0.02). Worst case if
   // every call hits its output cap: research and revise 24k tokens each on gpt-5-mini (~$0.05

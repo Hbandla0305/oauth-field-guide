@@ -53,7 +53,8 @@ export const TERMINAL: ReadonlySet<RunStatus> = new Set(["done", "failed", "canc
 
 export type Budget = { maxSteps: number; maxToolCalls: number; maxUsd: number; maxMinutes: number; maxCredits: number };
 
-export type Used = { steps: number; toolCalls: number; usd: number; credits: number };
+// minutes: active time the harness spent working on the run (waiting for the user doesn't count).
+export type Used = { steps: number; toolCalls: number; usd: number; credits: number; minutes?: number };
 
 export type RunEvent =
   | { type: "plan"; text: string }

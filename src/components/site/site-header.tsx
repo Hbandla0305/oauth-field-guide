@@ -283,9 +283,14 @@ function MobileSheet({ open, onClose, pathname, signupLabel }: { open: boolean; 
               ))}
               <motion.div variants={SHEET_ITEM} className="mt-auto flex flex-col gap-3 border-t border-line pt-6">
                 {user ? (
-                  <Link href="/account" onClick={onClose} className="btn w-full">
-                    Your account
-                  </Link>
+                  <>
+                    <Link href="/agent/runs" onClick={onClose} className="btn w-full">
+                      Your agent runs
+                    </Link>
+                    <Link href="/account" onClick={onClose} className="btn w-full">
+                      Your account
+                    </Link>
+                  </>
                 ) : (
                   <>
                     <SignupLink href={SIGNUP_HREF} onClick={onClose} className="btn btn-primary w-full">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AgentBlocks, AgentBlocksCompact } from "@/components/agent-blocks";
+import { StartTaskLink } from "@/components/agent-run/start-task-link";
 import { PaletteButton } from "@/components/ui/command-palette";
 import { BYOK_PRICE, PRICES, SIGNUP_CREDITS, creditLabel } from "@/lib/credits";
 
@@ -86,6 +87,7 @@ export default function AgentPage() {
             Sign up for {creditLabel(SIGNUP_CREDITS)}
           </Link>
           <PaletteButton className="btn">Research an app</PaletteButton>
+          <StartTaskLink />
         </div>
       </section>
 

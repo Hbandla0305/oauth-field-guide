@@ -1,0 +1,488 @@
+{
+  "version": 1,
+  "collectedOn": "2026-12-05",
+  "fields": {
+    "evidence": "firsthand = one dated report of the poster's own app; practitioner-aggregate = a practitioner summarising their own repeated submissions; provider-statement = a dated queue-time statement by provider staff. Exclude provider-statement rows when scoring estimates built from provider docs.",
+    "lowerBounds": "Reports where the outcome had not happened when posted. observedHours is the elapsed time so far, so the true wait is at least this long. Do not score as point estimates."
+  },
+  "cases": [
+    {
+      "id": "google-sensitive-2024-ryansc-1",
+      "slug": "google",
+      "tier": "sensitive",
+      "clock": "prod",
+      "observedHours": 60,
+      "observedOn": "2024-05",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Google OAuth Verification: What to Expect (2024 Walkthrough)",
+        "url": "https://ryansc.io/google-oauth-verification-what-to-expect"
+      },
+      "note": "Solo developer blog. Approval arrived about 2.5 days after submitting, with one automated confirmation email in between. Scopes not named; no CASA mentioned, so recorded as sensitive. Author calls the speed likely abnormal."
+    },
+    {
+      "id": "google-sensitive-2024-github-exportsheetdata-1",
+      "slug": "google",
+      "tier": "sensitive",
+      "clock": "prod",
+      "observedHours": 48,
+      "observedOn": "2024-09",
+      "evidence": "firsthand",
+      "source": {
+        "title": "ExportSheetData issue #163: App is blocked because it tried to gain sensitive information",
+        "url": "https://github.com/Synthoid/ExportSheetData/issues/163"
+      },
+      "note": "Sheets add-on resubmitted after dropping the restricted drive scope to avoid CASA. Maintainer aimed to submit on 2024-09-22 or 23 and posted Google's approval email on 2024-09-25, so about 2 days. Earlier restricted-scope attempt (submitted 2024-07-09) cleared Google's review on 2024-07-20 but then required CASA, so it never reached prod."
+    },
+    {
+      "id": "google-restricted-2024-github-cyberduck-1",
+      "slug": "google",
+      "tier": "restricted",
+      "clock": "prod",
+      "observedHours": 528,
+      "observedOn": "2024-09",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Cyberduck issue #16178: Application blocked by Google for OAuth Flow",
+        "url": "https://github.com/iterate-ch/cyberduck/issues/16178"
+      },
+      "note": "Existing Drive client re-verification. Maintainer reported on 2024-08-20 that revalidation again required a paid CASA assessment; on 2024-09-11 posted Google's approval email. About 22 days from the CASA request to approval; users were blocked for roughly 7 weeks in total (issue opened 2024-07-25)."
+    },
+    {
+      "id": "google-restricted-2024-cryptomator-1",
+      "slug": "google",
+      "tier": "restricted",
+      "clock": "prod",
+      "observedHours": 360,
+      "observedOn": "2024-08",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Current Issue with Google Drive Connection in Cryptomator for Android and iOS",
+        "url": "https://cryptomator.org/blog/2024/08/09/google-drive-issue/"
+      },
+      "note": "Existing Drive app blocked after Google's verification changes. Measured from the first user report (GitHub issue cryptomator/android#546, 2024-08-07) to 2024-08-22, when Google accepted the auditor's Letter of Approval and access returned. Auditor confirmation came on 2024-08-19. Re-verification, not a first submission."
+    },
+    {
+      "id": "google-restricted-2025-github-appsmith-1",
+      "slug": "google",
+      "tier": "restricted",
+      "clock": "prod",
+      "observedHours": 1248,
+      "observedOn": "2025-05",
+      "evidence": "firsthand",
+      "source": {
+        "title": "appsmith issue #40009: Gmail",
+        "url": "https://github.com/appsmithorg/appsmith/issues/40009"
+      },
+      "note": "Gmail integration. External-user verification started 2025-04-04; Google asked for CASA Tier 2 on 2025-04-29; TAC Security premium plan bought 2025-05-07, scan fixes resubmitted 2025-05-13; on 2025-05-26 team reported CASA complete and app approved. 52 days overall, 27 days from the CASA request."
+    },
+    {
+      "id": "google-restricted-2024-github-cordova-health-1",
+      "slug": "google",
+      "tier": "restricted",
+      "clock": "prod",
+      "observedHours": 1584,
+      "observedOn": "2024-01",
+      "evidence": "firsthand",
+      "source": {
+        "title": "cordova-plugin-health issue #308: Google Oauth verification",
+        "url": "https://github.com/dariosalvi78/cordova-plugin-health/issues/308"
+      },
+      "note": "Commenter reported that between Google's email and the CASA confirmation it took between 6 weeks and 3 months (Google Fit scopes that triggered a security assessment). Range, so midpoint used (42 and 90 days). Reported 2024-01-20; the experience itself predates that."
+    },
+    {
+      "id": "google-basic-2025-github-artsdata-1",
+      "slug": "google",
+      "tier": "basic",
+      "clock": "prod",
+      "observedHours": 456,
+      "observedOn": "2025-06",
+      "evidence": "firsthand",
+      "source": {
+        "title": "artsdata-google-workspace-smart-chip issue #9: Google Smart Chip Phase 3 - Roll out",
+        "url": "https://github.com/culturecreates/artsdata-google-workspace-smart-chip/issues/9"
+      },
+      "note": "Brand verification only (Workspace smart chip). Submitted around 2025-05-13 or 14, Google asked to split the privacy policy from the homepage, resubmitted 2025-05-26, brand verification approved by 2025-06-02. About 19 days including one round of changes. The separate Workspace Marketplace listing was then rejected and never completed."
+    },
+    {
+      "id": "google-basic-2025-github-tsutaj-1",
+      "slug": "google",
+      "tier": "basic",
+      "clock": "prod",
+      "observedHours": 456,
+      "observedOn": "2025-08",
+      "evidence": "firsthand",
+      "source": {
+        "title": "statements-manager issue #222: move privacy policy and terms to tsutaj.com",
+        "url": "https://github.com/tsutaj/statements-manager/issues/222"
+      },
+      "note": "Non-sensitive scopes only, so brand (basic) verification. Consent screen set up and submitted 2025-08-11 (issue #220); Google rejected the third-party-hosted privacy policy by 2025-08-13; docs moved to an owned domain and the maintainer closed the issue on 2025-08-30 saying the application passed. About 19 days including one round and the domain move."
+    },
+    {
+      "id": "shopify-app-store-2026-shopifydev-power-1",
+      "slug": "shopify",
+      "tier": "app-store",
+      "clock": "prod",
+      "observedHours": 864,
+      "observedOn": "2026-03",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Longer App Store Review Times: What You Need to Know (page 2)",
+        "url": "https://community.shopify.dev/t/longer-app-store-review-times-what-you-need-to-know/31728?page=2"
+      },
+      "note": "Developer POWER submitted 2026-02-19; reviewer assigned about 2026-03-27 and the app approved two hours later (post dated 2026-03-28). Nearly all the wait was the queue before reviewer assignment."
+    },
+    {
+      "id": "shopify-app-store-2026-shopifydev-syed-1",
+      "slug": "shopify",
+      "tier": "app-store",
+      "clock": "prod",
+      "observedHours": 504,
+      "observedOn": "2026-02",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Longer App Store Review Times: What You Need to Know (page 3)",
+        "url": "https://community.shopify.dev/t/longer-app-store-review-times-what-you-need-to-know/31728?page=3"
+      },
+      "note": "First app submitted 2026-01-30 and approved 2026-02-20, per a post dated 2026-04-08. No communication during the wait."
+    },
+    {
+      "id": "shopify-app-store-2026-devto-sixteen-days-1",
+      "slug": "shopify",
+      "tier": "app-store",
+      "clock": "prod",
+      "observedHours": 384,
+      "observedOn": "2026-09",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Sixteen days in Shopify's app review, written down as it happened",
+        "url": "https://dev.to/bananafestdestiny/sixteen-days-in-shopifys-app-review-written-down-as-it-happened-2mho"
+      },
+      "note": "Submitted 2026-09-13, one rejection (screencast requirement 4.5.3), resubmitted 2026-09-26, approved 2026-09-29."
+    },
+    {
+      "id": "shopify-app-store-2026-shopifydev-morgan-1",
+      "slug": "shopify",
+      "tier": "app-store",
+      "clock": "prod",
+      "observedHours": 504,
+      "observedOn": "2026-08",
+      "evidence": "firsthand",
+      "source": {
+        "title": "App Store review updates: New tools to speed up submissions (page 2)",
+        "url": "https://community.shopify.dev/t/app-store-review-updates-new-tools-to-speed-up-submissions/33472?page=2"
+      },
+      "note": "Post dated 2026-08-26: initial submission 3 weeks earlier from a new partner dashboard, two review rounds one week apart, approved that day."
+    },
+    {
+      "id": "shopify-app-store-2026-shopifydev-jeremy-1",
+      "slug": "shopify",
+      "tier": "app-store",
+      "clock": "prod",
+      "observedHours": 600,
+      "observedOn": "2026-05",
+      "evidence": "firsthand",
+      "source": {
+        "title": "App Review: Expected Timeline after a minor fix?",
+        "url": "https://community.shopify.dev/t/app-review-expected-timeline-after-a-minor-fix/33965"
+      },
+      "note": "Submitted 2026-04-17, rejected, minor fix resubmitted 2026-05-05, reviewer responded 2026-05-11 and approved within 48 hours (post dated 2026-05-13). Approval date taken as about 2026-05-12, so about 25 days."
+    },
+    {
+      "id": "shopify-app-store-2025-shopifydev-staff-1",
+      "slug": "shopify",
+      "tier": "app-store",
+      "clock": "prod",
+      "observedHours": 504,
+      "observedOn": "2025-09",
+      "evidence": "provider-statement",
+      "source": {
+        "title": "Recent App Review Timeline in September: How Long Did Your Approval Take?",
+        "url": "https://community.shopify.dev/t/recent-app-review-timeline-in-september-how-long-did-your-approval-take/22923"
+      },
+      "note": "Shopify staff (Liam-Shopify) on 2025-09-23: it could be approx three weeks for a review to be completed. Provider queue statement, not an individual observation."
+    },
+    {
+      "id": "zoom-marketplace-2026-sponja-1",
+      "slug": "zoom",
+      "tier": "marketplace",
+      "clock": "prod",
+      "observedHours": 480,
+      "observedOn": "2026-05",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Getting Approved on the Zoom App Marketplace",
+        "url": "https://www.sponja.ai/blog/zoom-app-marketplace-approval"
+      },
+      "note": "Vendor write-up posted 2026-05-15: approved after 20 days and 4 rejection rounds (reviewer needed a non-SSO test account, scope audit, config and listing fixes). Final round took about 24 hours. Same story also on dev.to."
+    },
+    {
+      "id": "slack-marketplace-2018-devto-yvoschaap-1",
+      "slug": "slack",
+      "tier": "marketplace",
+      "clock": "prod",
+      "observedHours": 168,
+      "observedOn": "2018-09",
+      "evidence": "firsthand",
+      "source": {
+        "title": "The Slack App Directory developer review",
+        "url": "https://dev.to/yvoschaap/the-slack-app-directory-developer-review-34go"
+      },
+      "note": "Older (2018, then called the App Directory) and included only because no newer completed report was found. From submission, through a privacy policy fix, to publication took 7 days. Slack's current published functional review window is far longer (weeks), so treat this as historical."
+    },
+    {
+      "id": "atlassian-marketplace-2020-cdac-czomba88-1",
+      "slug": "atlassian",
+      "tier": "marketplace",
+      "clock": "prod",
+      "observedHours": 864,
+      "observedOn": "2020-09",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Marketplace Approval (page 6)",
+        "url": "https://community.developer.atlassian.com/t/marketplace-approval/28651?page=6"
+      },
+      "note": "Cloud app. Marketplace approval requested 2020-07-28, approved 2020-09-02 (post dated 2020-09-03). Old: Forge-only since September 2025, so the current pipeline differs."
+    },
+    {
+      "id": "atlassian-marketplace-2019-cdac-brendan-1",
+      "slug": "atlassian",
+      "tier": "marketplace",
+      "clock": "prod",
+      "observedHours": 360,
+      "observedOn": "2019-10",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Marketplace Approval (page 4)",
+        "url": "https://community.developer.atlassian.com/t/marketplace-approval/28651?page=4"
+      },
+      "note": "Post dated 2019-10-07: approved 10 business days on the nose (about 15 total days). Old; included for lack of completed 2023+ reports."
+    },
+    {
+      "id": "atlassian-marketplace-2020-cdac-richardtlea-1",
+      "slug": "atlassian",
+      "tier": "marketplace",
+      "clock": "prod",
+      "observedHours": 192,
+      "observedOn": "2020-01",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Marketplace Approval (page 4)",
+        "url": "https://community.developer.atlassian.com/t/marketplace-approval/28651?page=4"
+      },
+      "note": "Developer posted on 2020-01-21 that the app was submitted the day before; Atlassian staff replied on 2020-01-28 that the submission was approved. About 8 days. Old."
+    },
+    {
+      "id": "meta-advanced-2026-bundlesocial-1",
+      "slug": "meta",
+      "tier": "advanced",
+      "clock": "prod",
+      "observedHours": 432,
+      "observedOn": "2026-05",
+      "evidence": "practitioner-aggregate",
+      "source": {
+        "title": "bundle.social blog: Meta App Review times (posted 2026-08-04)",
+        "url": "https://bundle.social/blog/meta-app-review-20-days"
+      },
+      "note": "Co-founder of a social posting API reporting the review times their clean submissions saw: 17 to 19 days in May 2026 (midpoint used), up from 4 to 6 days in Jan to Mar 2026 and 9 to 12 days in April 2026. Author notes Meta now warns of up to 20 days. Practitioner observation across their own submissions, not one dated case."
+    },
+    {
+      "id": "meta-advanced-2025-bundlesocial-1",
+      "slug": "meta",
+      "tier": "advanced",
+      "clock": "prod",
+      "observedHours": 48,
+      "observedOn": "2025-06",
+      "evidence": "practitioner-aggregate",
+      "source": {
+        "title": "bundle.social blog: Meta App Review times (posted 2026-08-04)",
+        "url": "https://bundle.social/blog/meta-app-review-20-days"
+      },
+      "note": "Same source: until 2025 their clean submissions took 1 to 3 days (midpoint used). observedOn is approximate (the post only says until 2025). Shows a roughly ninefold slowdown within a year."
+    },
+    {
+      "id": "microsoft-multi-tenant-2026-github-restmail-1",
+      "slug": "microsoft",
+      "tier": "multi-tenant",
+      "clock": "dev",
+      "observedHours": 24,
+      "observedOn": "2026-10",
+      "evidence": "firsthand",
+      "source": {
+        "title": "rest-mail-mobile issue #57: Access to Outlook",
+        "url": "https://github.com/rest-mail/rest-mail-mobile/issues/57"
+      },
+      "note": "Dev clock. Issue to register Sign in with Microsoft for personal and work accounts opened 2026-10-17; on 2026-10-18 a hotmail.com account signed in, read and sent mail from a TestFlight build. No Microsoft review gates this step; publisher verification was left as optional follow-up."
+    },
+    {
+      "id": "hubspot-marketplace-2026-eshopman-1",
+      "slug": "hubspot",
+      "tier": "marketplace",
+      "clock": "prod",
+      "observedHours": 408,
+      "observedOn": "2026-08",
+      "evidence": "secondhand",
+      "source": {
+        "title": "HubSpot App Marketplace: Submission Best Practices, Account Types, & Transfers",
+        "url": "https://eshopman.com/blog/development-integrations/hubspot-app-marketplace-your-guide-to-seamless-submission-account-management/"
+      },
+      "note": "Secondhand: a blog post dated 2026-08-09 recounts an unnamed HubSpot Community member who recently got an app verified: about 2 weeks from submission to start of review, then verified within 3 days after clarifications with a Technical Program Manager. About 17 days total; exact dates not given, observedOn is the post month."
+    },
+    {
+      "id": "discord-privileged-intents-2026-zikeji-1",
+      "slug": "discord",
+      "tier": "privileged-intents",
+      "clock": "prod",
+      "observedHours": 3048,
+      "observedOn": "2026-10",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Discord Rejected My Bot 4 Times for Reading Other Bots' Messages",
+        "url": "https://www.zikeji.com/2026/07/21/seven-years-three-rejections-and-counting-the-discord-privileged-intent-saga/"
+      },
+      "note": "Privileged intent review triggered under the June 2026 rules. First submission 2026-06-11; four rejections (8, about 2, and 27 days turnarounds); final request (Server Members only) about 2026-07-23 was granted 2026-10-16, about 85 days on its own. 127 days from first submission to grant. Per Discord policy the app kept working during review, so this is approval time rather than downtime. Tier id is descriptive."
+    },
+    {
+      "id": "amazon-sp-api-public-developer-2026-github-5421-1",
+      "slug": "amazon-sp-api",
+      "tier": "public-developer",
+      "clock": "prod",
+      "observedHours": 648,
+      "observedOn": "2026-10",
+      "evidence": "firsthand",
+      "source": {
+        "title": "selling-partner-api-models issue #5421: Public Developer Profile Update Under Review for 21 Days",
+        "url": "https://github.com/amzn/selling-partner-api-models/issues/5421"
+      },
+      "note": "Developer profile update from private to public solution provider submitted 2026-10-02; the tier change to public was approved 2026-10-29, but the requested roles were rejected in the same decision. Appstore listing then approved 2026-11-03. Partial outcome, so use with care."
+    },
+    {
+      "id": "docusign-default-2024-community-staff-1",
+      "slug": "docusign",
+      "tier": "default",
+      "clock": "prod",
+      "observedHours": 72,
+      "observedOn": "2024-08",
+      "evidence": "provider-statement",
+      "source": {
+        "title": "Go live Docusign app (Docusign Community)",
+        "url": "https://community.docusign.com/esignature-api-63/go-live-docusign-app-20104"
+      },
+      "note": "Docusign employee answer dated 2024-08-30: go-live review may take from 30 minutes to a few days but is mostly finished within three business days (3 days used). Provider statement. Other threads in Nov and Dec 2024 show reviews pending 7 to 13+ days, see lowerBounds."
+    }
+  ],
+  "lowerBounds": [
+    {
+      "id": "google-sensitive-2026-discuss-375352-1",
+      "slug": "google",
+      "tier": "sensitive",
+      "clock": "prod",
+      "observedHours": 1416,
+      "observedOn": "2026-06",
+      "evidence": "firsthand",
+      "source": {
+        "title": "OAuth data access verification stuck under review for 8+ weeks, sensitive scope only (spreadsheets)",
+        "url": "https://discuss.google.dev/t/oauth-data-access-verification-stuck-under-review-for-8-weeks-sensitive-scope-only-spreadsheets-no-trust-safety-contact/375352"
+      },
+      "note": "Still pending. Submitted 2026-04-26 with spreadsheets as the only sensitive scope; still under review with no Trust and Safety contact when posted 2026-06-24 (59 days)."
+    },
+    {
+      "id": "google-sensitive-2026-discuss-391690-1",
+      "slug": "google",
+      "tier": "sensitive",
+      "clock": "prod",
+      "observedHours": 2064,
+      "observedOn": "2026-08",
+      "evidence": "firsthand",
+      "source": {
+        "title": "OAuth Verification Stuck for ~12 Weeks",
+        "url": "https://discuss.google.dev/t/oauth-verification-stuck-for-12-weeks/391690"
+      },
+      "note": "Still pending. Submitted about 2026-05-28 (spreadsheets sensitive plus drive.file); privacy policy step still under review and later steps not started when posted 2026-08-22 (86 days)."
+    },
+    {
+      "id": "google-sensitive-2026-discuss-402693-1",
+      "slug": "google",
+      "tier": "sensitive",
+      "clock": "prod",
+      "observedHours": 1176,
+      "observedOn": "2026-10",
+      "evidence": "firsthand",
+      "source": {
+        "title": "OAuth verification under review for 7+ weeks with no Trust & Safety email (analytics.readonly, adwords)",
+        "url": "https://discuss.google.dev/t/oauth-verification-under-review-for-7-weeks-with-no-trust-safety-email-sensitive-scopes-analytics-readonly-adwords/402693"
+      },
+      "note": "Still pending. Submitted early August 2026, review restarted 2026-08-20 after a homepage URL change, still under review when posted 2026-10-08 (49 days from restart)."
+    },
+    {
+      "id": "google-sensitive-2026-discuss-378730-1",
+      "slug": "google",
+      "tier": "sensitive",
+      "clock": "prod",
+      "observedHours": 1200,
+      "observedOn": "2026-07",
+      "evidence": "firsthand",
+      "source": {
+        "title": "OAuth verification stuck under review 50+ days, privacy policy requirements, no Trust & Safety email",
+        "url": "https://discuss.google.dev/t/oauth-verification-stuck-under-review-50-days-privacy-policy-requirements-no-trust-safety-email-received/378730"
+      },
+      "note": "Still pending. Calendar app submitted mid-May 2026, branding verified 2026-05-28, privacy policy step still under review when posted 2026-07-07 (title says 50+ days). A second poster in the thread (Google Ads scope) reported about 3 months pending by 2026-09-11."
+    },
+    {
+      "id": "meta-business-verification-2026-atmeta-181550-1",
+      "slug": "meta",
+      "tier": "business-verification",
+      "clock": "prod",
+      "observedHours": 744,
+      "observedOn": "2026-11",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Business verification in review since Oct 1 2026 (22 business days), blocking advanced access for an Instagram publishing app",
+        "url": "https://communityforums.atmeta.com/questions-and-discussions-26/business-verification-in-review-since-oct-1-2026-22-business-days-blocking-advanced-access-for-an-instagram-publishing-app-181550"
+      },
+      "note": "Still pending. Business verification in review since 2026-10-01 and still in review when posted 2026-11-01 (31 calendar days); it blocked the advanced access submission. Thread closed by moderators without resolution."
+    },
+    {
+      "id": "amazon-sp-api-public-developer-2026-github-5440-1",
+      "slug": "amazon-sp-api",
+      "tier": "public-developer",
+      "clock": "dev",
+      "observedHours": 1344,
+      "observedOn": "2026-11",
+      "evidence": "firsthand",
+      "source": {
+        "title": "selling-partner-api-models issue #5440: Developer registration under review for 8 weeks",
+        "url": "https://github.com/amzn/selling-partner-api-models/issues/5440"
+      },
+      "note": "Still pending. Registration (non-restricted roles only) in review since 2026-09-21; on 2026-11-16 the portal still showed it under review, so no production app client could be created. Recorded as dev clock because the registration gates creating any app client."
+    },
+    {
+      "id": "amazon-sp-api-public-developer-2026-github-5438-1",
+      "slug": "amazon-sp-api",
+      "tier": "public-developer",
+      "clock": "prod",
+      "observedHours": 1176,
+      "observedOn": "2026-11",
+      "evidence": "firsthand",
+      "source": {
+        "title": "selling-partner-api-models issue #5438: Public Developer Profile Under Review for 49 Days",
+        "url": "https://github.com/amzn/selling-partner-api-models/issues/5438"
+      },
+      "note": "Still pending. Public developer profile update (11 non-restricted roles, no PII) submitted 2026-09-23, under review 49 days when posted 2026-11-11. Same repo shows a dozen similar 2026 threads at 21 to 53 days."
+    },
+    {
+      "id": "docusign-default-2024-community-21860-1",
+      "slug": "docusign",
+      "tier": "default",
+      "clock": "prod",
+      "observedHours": 312,
+      "observedOn": "2024-12",
+      "evidence": "firsthand",
+      "source": {
+        "title": "Prolonged go live approval causing issues",
+        "url": "https://community.docusign.com/go-live-70/prolonged-go-live-approval-causing-issues-21860"
+      },
+      "note": "Still pending. Submitted for go-live 2024-11-19 after passing the 20-call automated check; still pending 2024-12-02 (13 days). A Docusign employee in the thread said the review is normally automated and takes about 15 minutes."
+    }
+  ]
+}

@@ -20,8 +20,12 @@ const PRICES: Record<string, { input: number; cachedInput: number; output: numbe
 export const WEB_SEARCH_USD_PER_CALL = 0.01;
 
 export const LIMITS = {
-  totalBudgetUsd: 1.8, // hard stop, $0.20 under the $2 ceiling
-  dailyBudgetUsd: 1.0, // so one bad day can't use up the lifetime budget; per-network caps stop one abuser
+  // House caps: spend on our AI keys by anonymous visitors (accounts off, Slack, MCP answers).
+  // Signed-in requests paid with credits, and requests on the user's own key, skip the dollar caps
+  // and keep the per-IP rate limits.
+  monthlyBudgetUsd: 1.8, // rolling 30 days, $0.20 under the $2 ceiling
+  totalBudgetUsd: 1.8, // read only by scripts/spend.ts (a printout); the cap in force is monthlyBudgetUsd
+  dailyBudgetUsd: 1.0, // so one bad day can't use up the month; per-network caps stop one abuser
   // Held while a run is in flight, then replaced by the real cost (about $0.02). Worst case if
   // every call hits its output cap: research and revise 24k tokens each on gpt-5-mini (~$0.05
   // each), plus 6 web searches on the fallback path ($0.06): about $0.15.
@@ -56,6 +60,7 @@ export const LIMITS = {
   firecrawl: {
     totalCredits: 400, // hard cap across all runs; free tier is enough for dev + demo
     reservePerRun: 30,
+    perIpPerDay: 150, // credits per IP (or IPv6 /64) per day, every run including bring-your-own-key ones
     resultsPerQuery: 4,
     maxPages: 8,
     maxCharsPerPage: 12_000,

@@ -21,7 +21,7 @@ import { WaitRail } from "../ui/wait-rail";
 import { safeHref } from "@/lib/request-guard";
 import { costLabel } from "@/lib/cost";
 import { formatRange } from "@/lib/format";
-import { CopyPrompt, buildPrompt } from "./copy-prompt";
+import { CopyPrompt, PendingReview, buildPrompt } from "./copy-prompt";
 
 // Every section is in the page (and in what search engines read); the side list jumps between
 // them. Old tab links (/guides/slack#troubleshoot) land on the same ids.
@@ -51,7 +51,7 @@ export const OWNER = {
   wait: { label: "Provider review", cls: "border border-line text-muted", hint: "Nothing to do but wait for the provider." },
 } as const;
 
-export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guide; markdown: string; creditCosts?: CreditCosts | null }) {
+export function GuideView({ guide, markdown, creditCosts = null, pending = false }: { guide: Guide; markdown: string; creditCosts?: CreditCosts | null; pending?: boolean }) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatTask, setChatTask] = useState<AssistantTask | null>(null);
   // What the assistant is drafting right now; the button that asked for it shimmers "Drafting…".
@@ -79,6 +79,7 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
 
   return (
     <MotionConfig reducedMotion="user">
+      <PendingReview.Provider value={pending}>
       <style dangerouslySetInnerHTML={{ __html: GUIDE_MOTION_CSS }} />
       <StickyBar watchId="verdict" articleId="guide-article" name={guide.app.name} difficulty={v.difficulty} dev={dev} prod={prod} drafting={paperworkBusy} onPaperwork={paperwork} jump={<JumpTo items={toc} />} />
       <nav aria-label="Breadcrumb" className="text-[0.9375rem] text-muted">
@@ -88,6 +89,12 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
         <span aria-hidden className="px-2">/</span>
         <span className="text-ink-2">{guide.app.name}</span>
       </nav>
+
+      {pending && (
+        <p role="note" className="mt-6 rounded-[var(--radius-card)] border border-line bg-accent-soft px-5 py-4 text-person">
+          Not yet reviewed. Written by the agent from public pages; check every link before you use it.
+        </p>
+      )}
 
       <header className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         <div className="max-w-3xl">
@@ -223,6 +230,7 @@ export function GuideView({ guide, markdown, creditCosts = null }: { guide: Guid
       >
         <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} guide={guide} task={chatTask} onTaskStarted={() => setChatTask(null)} onWorking={setWorking} costs={creditCosts} />
       </ErrorBoundary>
+      </PendingReview.Provider>
     </MotionConfig>
   );
 }

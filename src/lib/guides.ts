@@ -1,5 +1,5 @@
 import { StoredGuide, type Guide, type Difficulty } from "./guide-schema";
-import { getGeneratedGuide, listGeneratedGuides } from "./db";
+import { getGeneratedGuide, listGeneratedGuides, type ReviewStatus } from "./db";
 import { RAW_GUIDES } from "@/data/guides/index";
 import { popularity } from "./popular";
 
@@ -19,7 +19,7 @@ export const LIBRARY: Guide[] = RAW_GUIDES.flatMap((raw) => {
 );
 
 // Names people type for products covered by a library guide.
-const ALIASES: Record<string, string> = {
+export const ALIASES: Record<string, string> = {
   gmail: "google",
   "google-calendar": "google",
   "google-drive": "google",
@@ -56,17 +56,30 @@ const ALIASES: Record<string, string> = {
 };
 
 export function resolveSlug(slug: string): string {
-  return ALIASES[slug] ?? slug;
+  return Object.hasOwn(ALIASES, slug) ? ALIASES[slug] : slug;
 }
 
+// A live guide no person has approved yet (see ReviewStatus in ./db). Library guides are never pending.
+export function isPendingReview(g: Guide): boolean {
+  return (g as Guide & { reviewStatus?: ReviewStatus }).reviewStatus === "pending";
+}
+
+// Any guide, including live ones still pending review: for the guide page, its chat, and the
+// "already researched" check before a new run.
 export async function findGuide(slug: string): Promise<Guide | null> {
   const key = resolveSlug(slug);
   return LIBRARY.find((g) => g.app.slug === key) ?? (await getGeneratedGuide(key).catch(() => null));
 }
 
+// What other people may be shown (MCP, Slack): pending guides are left out.
+export async function findPublicGuide(slug: string): Promise<Guide | null> {
+  const g = await findGuide(slug);
+  return g && !isPendingReview(g) ? g : null;
+}
+
 export async function recentGenerated(): Promise<Guide[]> {
   const known = new Set(LIBRARY.map((g) => g.app.slug));
-  return (await listGeneratedGuides(30).catch(() => [])).filter((g) => !known.has(g.app.slug));
+  return (await listGeneratedGuides(30).catch(() => [])).filter((g) => !known.has(g.app.slug) && !isPendingReview(g));
 }
 
 // The slim shape the search page needs, so 100+ full guides aren't shipped to the browser.

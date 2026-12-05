@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
-import { LIBRARY, resolveSlug } from "@/lib/guides";
+import { LIBRARY, isPendingReview, resolveSlug } from "@/lib/guides";
 import { getGeneratedGuide } from "@/lib/db";
 import { guideToMarkdown } from "@/lib/markdown";
 import { GuideView } from "@/components/guide/guide-view";
@@ -21,11 +22,12 @@ type Props = { params: Promise<{ slug: string }> };
 // the stale 404 once. Switching needs revalidatePath(`/guides/${slug}`) wherever a live guide is saved.
 export const dynamic = "force-dynamic";
 
-// A database error shows the error page instead of "not found".
-async function loadGuide(slug: string) {
+// A database error shows the error page instead of "not found". Cached per request, so metadata and
+// the page share one database read.
+const loadGuide = cache(async (slug: string) => {
   const key = resolveSlug(slug);
   return LIBRARY.find((g) => g.app.slug === key) ?? getGeneratedGuide(key);
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const guide = await loadGuide((await params).slug);
@@ -40,7 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: { type: "article", url, title, description, siteName: SITE_NAME, modifiedTime: guide.verification.reviewedOn ?? guide.verification.lastChecked },
     twitter: { card: "summary_large_image", title, description },
     // Guides the live agent wrote from pages anyone could have published: not indexed, links not followed.
-    ...(guide.verification.status === "agent-generated" ? { robots: { index: false, follow: false } } : {}),
+    // Pending review guides are never indexed either.
+    ...(guide.verification.status === "agent-generated" || isPendingReview(guide) ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -49,14 +52,17 @@ export default async function GuidePage({ params }: Props) {
   if (!guide) notFound();
 
   const url = guideUrl(guide.app.slug);
-  const indexed = guide.verification.status !== "agent-generated";
+  // A live guide no person has approved: it opens for whoever has the link (the person who ran it),
+  // with a warning, no structured data, and no copyable prompts.
+  const pending = isPendingReview(guide);
+  const indexed = guide.verification.status !== "agent-generated" && !pending;
   // Prices show on the AI buttons only once accounts are switched on.
   const creditCosts = accountsLive() ? { question: PRICES.question, draft: PRICES.draft, pack: PRICES.pack } : null;
 
   return (
     <main className="mx-auto max-w-[1360px] px-5 pt-8 pb-32 sm:px-8">
       {indexed && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(guideJsonLd(guide)) }} />}
-      <GuideView guide={guide} markdown={guideToMarkdown(guide, url)} creditCosts={creditCosts} />
+      <GuideView guide={guide} markdown={guideToMarkdown(guide, url)} creditCosts={creditCosts} pending={pending} />
       <RelatedProviders guide={guide} />
       <PageTour id="guide" steps={TOURS.guide} />
     </main>

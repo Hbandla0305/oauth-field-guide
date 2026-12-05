@@ -37,10 +37,22 @@ export async function POST(req: NextRequest) {
         }
       };
       // Keep the function alive until the run finishes, even if the visitor reloads or leaves.
-      const run = start.run(emit);
+      // start.run settles its own failures; this catch only stops an unexpected throw leaving the
+      // stream open forever.
+      const run = start.run(emit).catch((e) => {
+        console.error("generate stream failed", e instanceof Error ? e.message : e);
+        emit({ type: "error", message: "The investigation failed before finishing. Try again in a minute." });
+        return { slug: null };
+      });
       after(() => run);
       await run;
-      if (open) controller.close();
+      if (open) {
+        try {
+          controller.close();
+        } catch {
+          // already closed by a disconnect
+        }
+      }
     },
   });
 

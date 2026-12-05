@@ -46,5 +46,9 @@ jobs:
         run: npm run key-vault-check
       - name: Agent harness tool checks (offline)
         run: npm run harness-tools-check
+      - name: Agent harness core checks (offline)
+        run: npm run harness-core-check
+      - name: Agent harness evals, scripted model incl. prompt injection (offline)
+        run: npm run harness-eval -- --dry
       - name: Build
         run: npm run build

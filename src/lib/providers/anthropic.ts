@@ -109,3 +109,42 @@ export async function claudeText(
 export function claudeStatus(err: unknown): number | null {
   return err instanceof Anthropic.APIError ? (err.status ?? null) : null;
 }
+
+// One tool-calling turn for the agent harness (src/lib/harness/model.ts). `messages` is the whole
+// conversation in Anthropic's own shape, including earlier assistant turns exactly as returned
+// (thinking blocks and all, which tool use with thinking requires). Returns the assistant content
+// unchanged so the caller can append it as is. Thinking stays adaptive; depth is set with effort.
+export async function claudeTools(
+  apiKey: string,
+  args: {
+    model: string;
+    system: string;
+    messages: Anthropic.Beta.BetaMessageParam[];
+    tools: Anthropic.Beta.BetaTool[];
+    maxTokens: number;
+    effort: Effort;
+    signal?: AbortSignal;
+  },
+): Promise<{ content: Anthropic.Beta.BetaContentBlock[]; stopReason: string | null; usage: ClaudeUsage & { cache_read_input_tokens: number }; model: string }> {
+  const stream = clientFor(apiKey).beta.messages.stream(
+    {
+      model: args.model,
+      max_tokens: args.maxTokens,
+      system: args.system,
+      messages: args.messages,
+      tools: args.tools,
+      tool_choice: { type: "auto" },
+      output_config: { effort: args.effort },
+      ...fallbackFields(args.model),
+    },
+    { signal: args.signal },
+  );
+  const final = await stream.finalMessage();
+  if (final.stop_reason === "refusal") throw new ClaudeRefusal(final.stop_details?.category ?? null);
+  return {
+    content: final.content,
+    stopReason: final.stop_reason,
+    usage: { input_tokens: final.usage.input_tokens, output_tokens: final.usage.output_tokens, cache_read_input_tokens: final.usage.cache_read_input_tokens ?? 0 },
+    model: final.model,
+  };
+}

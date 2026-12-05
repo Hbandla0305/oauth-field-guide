@@ -68,6 +68,14 @@ async function main() {
        if to_regclass('public.user_request') is not null then
          grant select, insert, delete on public.user_request to app_runtime;
        end if;
+       -- Agent harness (migrations/0008_agent_harness.sql): read and insert; updates only on the
+       -- columns the runner changes; no deletes (runs go with their account).
+       if to_regclass('public.agent_run') is not null then
+         grant select, insert on public.agent_run, public.agent_event, public.agent_approval, public.agent_artifact to app_runtime;
+         grant usage, select on sequence public.agent_event_id_seq to app_runtime;
+         grant update (status, used, model_state, cancel_requested_at, settled_credits, updated_at, finished_at) on public.agent_run to app_runtime;
+         grant update (status, decided_by, decided_at, decided_input) on public.agent_approval to app_runtime;
+       end if;
      end $$`,
     "revoke create on schema public from public",
   ]) {

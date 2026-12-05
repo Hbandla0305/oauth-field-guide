@@ -36,7 +36,8 @@
     "claude-smoke": "tsx --env-file=.env.local scripts/claude-smoke.ts",
     "db-security-check": "tsx --env-file=.env.local scripts/db-security-check.ts",
     "harness-tools-check": "tsx scripts/harness-tools-check.ts",
-    "harness-eval": "tsx scripts/harness-eval.ts"
+    "harness-eval": "tsx scripts/harness-eval.ts",
+    "harness-core-check": "tsx scripts/harness-core-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",

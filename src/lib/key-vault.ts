@@ -4,13 +4,20 @@
 // Each key is encrypted with AES-256-GCM before it is stored. The vault key is 32 bytes from env
 // KEY_VAULT_KEY (base64). Every save gets a fresh random 12-byte IV, and the user id and provider are
 // bound in as additional authenticated data, so a ciphertext copied to another user's row (or to
-// another provider) fails to decrypt instead of being used. Rotating KEY_VAULT_KEY makes every stored
-// key unreadable; people then save their keys again.
+// another provider) fails to decrypt instead of being used.
+//
+// Rotation: each row records the key_version that sealed it (migrations/0006). To rotate, set
+// KEY_VAULT_KEY_PREVIOUS to the old key, KEY_VAULT_KEY to a new one, and KEY_VAULT_KEY_VERSION to
+// the old version plus 1 (it is 1 when unset). A row sealed with the previous key still decrypts,
+// and is re-sealed with the current key the first time it is read. Once every row is on the new
+// version (select key_version, count(*) from user_api_key group by 1), remove KEY_VAULT_KEY_PREVIOUS.
+// Changing KEY_VAULT_KEY without setting the previous one makes every stored key unreadable.
 //
 // Without KEY_VAULT_KEY, bring-your-own-key is simply unavailable: nothing here throws at import,
 // and the account page says so. Keys are never logged, never put in an error message, and never
 // sent back to the browser (listKeys returns the provider, last 4 characters and status only).
 import { neon } from "@neondatabase/serverless";
+import { appDatabaseUrl } from "./database-url";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { Byok } from "./ai";
 
@@ -64,6 +71,32 @@ export function open(sealed: Sealed, vaultKey: Buffer, aad: Buffer): string {
   decipher.setAAD(aad);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(Buffer.from(sealed.ciphertext, "base64")), decipher.final()]).toString("utf8");
+}
+
+// The vault keys in use: the current one (seals everything new) and, during a rotation, the previous.
+export type VaultKeys = { current: Buffer; version: number; previous: Buffer | null };
+
+// Opens a row sealed with either vault key. The key the row's version names is tried first, then the
+// other one (GCM authentication tells them apart). `reseal` is true when the row was not sealed with
+// the current key, so the caller can store it again under the current version. Throws when neither
+// key opens it.
+export function openVersioned(sealed: Sealed, rowVersion: number, keys: VaultKeys, aad: Buffer): { plain: string; reseal: boolean } {
+  const order: [Buffer, boolean][] = [[keys.current, false]];
+  if (keys.previous) order[rowVersion === keys.version ? "push" : "unshift"]([keys.previous, true]);
+  let last: unknown;
+  for (const [key, old] of order) {
+    try {
+      return { plain: open(sealed, key, aad), reseal: old || rowVersion !== keys.version };
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
+export function parseVaultVersion(raw: string | undefined): number {
+  const n = Number(raw ?? "1");
+  return Number.isInteger(n) && n >= 1 ? n : 1;
 }
 
 // A plausible key: printable ASCII with no spaces, 20 to 300 characters. Says nothing about the key
@@ -127,15 +160,15 @@ export function vaultConfigured(): boolean {
   return parseVaultKey(process.env.KEY_VAULT_KEY) !== null;
 }
 
-function vaultKey(): Buffer {
-  const key = parseVaultKey(process.env.KEY_VAULT_KEY);
-  if (!key) throw new Error("KEY_VAULT_KEY is not set (32 bytes, base64)");
-  return key;
+function vaultKeys(): VaultKeys {
+  const current = parseVaultKey(process.env.KEY_VAULT_KEY);
+  if (!current) throw new Error("KEY_VAULT_KEY is not set (32 bytes, base64)");
+  return { current, version: parseVaultVersion(process.env.KEY_VAULT_KEY_VERSION), previous: parseVaultKey(process.env.KEY_VAULT_KEY_PREVIOUS) };
 }
 
 // Same as ./db and ./credits: the app runs as app_runtime.
 function sql() {
-  const url = process.env.APP_DATABASE_URL || process.env.DATABASE_URL;
+  const url = appDatabaseUrl();
   if (!url) throw new Error("DATABASE_URL is not set");
   return neon(url);
 }
@@ -155,16 +188,27 @@ export async function listKeys(userId: string): Promise<KeyListing[]> {
   );
 }
 
-// Encrypts and upserts (one key per provider per user). `status` is the result of the test call.
-export async function saveKey(userId: string, provider: KeyProvider, key: string, status: KeyStatus, lastError: string | null): Promise<void> {
-  const s = seal(key, vaultKey(), aadFor(userId, provider));
-  await sql().query(
-    `insert into user_api_key (user_id, provider, ciphertext, iv, tag, last4, status, verified_at, last_error)
-values ($1, $2, $3, $4, $5, $6, $7, case when $7 = 'verified' then now() end, $8)
+// Encrypts and stores (one key per provider per user). `status` is the result of the test call. Only
+// a verified key replaces a saved one: an unverified key is stored only when there is no key for
+// that provider yet, so a key that fails its test never overwrites one that works. True when stored.
+export async function saveKey(userId: string, provider: KeyProvider, key: string, status: KeyStatus, lastError: string | null): Promise<boolean> {
+  const keys = vaultKeys();
+  const s = seal(key, keys.current, aadFor(userId, provider));
+  const rows = await sql().query(
+    `insert into user_api_key (user_id, provider, ciphertext, iv, tag, last4, status, verified_at, last_error, key_version)
+values ($1, $2, $3, $4, $5, $6, $7, case when $7 = 'verified' then now() end, $8, $9)
 on conflict (user_id, provider) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, last4 = excluded.last4,
-  status = excluded.status, verified_at = excluded.verified_at, last_error = excluded.last_error, updated_at = now()`,
-    [userId, provider, s.ciphertext, s.iv, s.tag, last4(key), status, lastError?.slice(0, 200) ?? null],
+  status = excluded.status, verified_at = excluded.verified_at, last_error = excluded.last_error, key_version = excluded.key_version, updated_at = now()
+  where excluded.status = 'verified'
+returning provider`,
+    [userId, provider, s.ciphertext, s.iv, s.tag, last4(key), status, lastError?.slice(0, 200) ?? null, keys.version],
   );
+  return rows.length > 0;
+}
+
+export async function hasKey(userId: string, provider: KeyProvider): Promise<boolean> {
+  const rows = await sql().query(`select 1 from user_api_key where user_id = $1 and provider = $2`, [userId, provider]);
+  return rows.length > 0;
 }
 
 export async function setStatus(userId: string, provider: KeyProvider, status: KeyStatus, lastError: string | null): Promise<void> {
@@ -175,14 +219,39 @@ where user_id = $1 and provider = $2`,
   );
 }
 
+// What the account page shows for a key the provider refused during an AI action.
+export const KEY_STOPPED_MESSAGE = "This key stopped working. Replace it or remove it to use credits.";
+
+// The provider refused a saved key at run time (401 or 403): mark it failed so it is no longer used
+// and the account page asks for a new one. Never throws (it runs on error paths).
+export async function markKeyFailed(userId: string, provider: KeyProvider): Promise<void> {
+  try {
+    await setStatus(userId, provider, "failed", KEY_STOPPED_MESSAGE);
+  } catch (e) {
+    console.error("marking a key failed did not work", { provider, error: e instanceof Error ? e.message : "unknown error" });
+  }
+}
+
 // Decrypts for server use only (an AI request or a re-test). Null when there is no key, or it can't
 // be read (vault key rotated, row tampered with); the row is then marked failed so the account page
 // asks for the key again.
 export async function getKey(userId: string, provider: KeyProvider): Promise<string | null> {
-  const rows = await sql().query(`select ciphertext, iv, tag from user_api_key where user_id = $1 and provider = $2`, [userId, provider]);
+  const rows = await sql().query(`select ciphertext, iv, tag, key_version from user_api_key where user_id = $1 and provider = $2`, [userId, provider]);
   if (!rows.length) return null;
+  const row = rows[0];
   try {
-    return open({ ciphertext: rows[0].ciphertext, iv: rows[0].iv, tag: rows[0].tag }, vaultKey(), aadFor(userId, provider));
+    const keys = vaultKeys();
+    const aad = aadFor(userId, provider);
+    const { plain, reseal } = openVersioned({ ciphertext: row.ciphertext, iv: row.iv, tag: row.tag }, Number(row.key_version ?? 1), keys, aad);
+    // Sealed with the previous vault key: store it again under the current one. Only if the row is
+    // unchanged since we read it (a save in between wins). Best effort; the key is usable either way.
+    if (reseal) {
+      const s = seal(plain, keys.current, aad);
+      await sql()
+        .query(`update user_api_key set ciphertext = $3, iv = $4, tag = $5, key_version = $6 where user_id = $1 and provider = $2 and ciphertext = $7`, [userId, provider, s.ciphertext, s.iv, s.tag, keys.version, row.ciphertext])
+        .catch(() => console.error("re-sealing a stored API key failed", { provider }));
+    }
+    return plain;
   } catch {
     console.error("stored API key could not be decrypted", { userId, provider });
     await setStatus(userId, provider, "failed", "This key can't be read any more. Save it again.").catch(() => {});

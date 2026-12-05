@@ -78,7 +78,8 @@ export function SignInButtons({ providers, email, next, signup }: { providers: P
     const { error } = await authClient.emailOtp.sendVerificationOtp({ email: address.trim(), type: "sign-in" });
     setSending(false);
     if (error) {
-      setError(error.status === 429 ? "Too many codes requested. Wait a few minutes, then try again." : "Couldn’t send the code. Check the address and try again.");
+      // The per-address limit (src/lib/auth.ts) says so in its message; the per-IP limit doesn't.
+      setError(error.status === 429 ? (error.message?.includes("this address") ? error.message : "Too many codes requested. Wait a few minutes, then try again.") : "Couldn’t send the code. Check the address and try again.");
       return;
     }
     const t = Date.now();

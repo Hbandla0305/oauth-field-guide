@@ -1,0 +1,45 @@
+import { timingSafeEqual } from "node:crypto";
+import { neon } from "@neondatabase/serverless";
+import { sweepStaleHolds } from "@/lib/credits";
+import { appDatabaseUrl } from "@/lib/database-url";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// Daily clean-up (vercel.json cron). A function that dies mid-run (timeout, crash) never settles its
+// credit hold or its runs row, so:
+//   - credit holds open for more than 15 minutes are refunded (SQL.sweepHolds in src/lib/credits.ts;
+//     the one-close-per-hold index makes it safe against a late settle or refund), and
+//   - runs still 'running' after 15 minutes are marked failed, at their reserved cost (the spend cap
+//     already counted that), with error 'swept'.
+// Runs as app_runtime (insert on credit_ledger, update on runs). Vercel sends
+// `Authorization: Bearer $CRON_SECRET`; anything else gets 401, and without CRON_SECRET it never runs.
+
+const noStore = { "cache-control": "no-store" };
+
+function authorised(header: string | null): boolean {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || !header) return false;
+  const a = Buffer.from(header);
+  const b = Buffer.from(`Bearer ${secret}`);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function GET(req: Request) {
+  if (!authorised(req.headers.get("authorization"))) return Response.json({ error: "Unauthorized" }, { status: 401, headers: noStore });
+  const url = appDatabaseUrl();
+  if (!url) return Response.json({ error: "No database" }, { status: 503, headers: noStore });
+  try {
+    const refunded = await sweepStaleHolds();
+    const runs = await neon(url).query(
+      `update runs set status = 'failed', actual_usd = coalesce(actual_usd, reserved_usd), error = 'swept'
+where status = 'running' and created_at < now() - interval '15 minutes'
+returning id`,
+    );
+    console.log("sweep done", { refundedHolds: refunded, failedRuns: runs.length });
+    return Response.json({ refundedHolds: refunded, failedRuns: runs.length }, { headers: noStore });
+  } catch (e) {
+    console.error("sweep failed", e instanceof Error ? e.message : "unknown error");
+    return Response.json({ error: "Sweep failed" }, { status: 500, headers: noStore });
+  }
+}

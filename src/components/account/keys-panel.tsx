@@ -8,9 +8,12 @@ type Provider = "openai" | "anthropic" | "gemini" | "openrouter" | "groq";
 type KeyListing = { provider: Provider; last4: string; status: "verified" | "failed"; verifiedAt: string | null; lastError: string | null };
 type Result = { ok: boolean; message: string };
 
+// KEY_STOPPED_MESSAGE in src/lib/key-vault.ts: set when the provider refused the key during an AI action.
+const STOPPED = "This key stopped working. Replace it or remove it to use credits.";
+
 const PROVIDERS: { id: Provider; name: string; runnable: boolean }[] = [
   { id: "openai", name: "OpenAI", runnable: true },
-  { id: "anthropic", name: "Anthropic", runnable: false },
+  { id: "anthropic", name: "Anthropic", runnable: true },
   { id: "gemini", name: "Gemini", runnable: false },
   { id: "openrouter", name: "OpenRouter", runnable: false },
   { id: "groq", name: "Groq", runnable: true },
@@ -75,9 +78,16 @@ export function KeysPanel({ initial }: { initial: KeyListing[] }) {
                       <span className="text-ok">
                         Verified{k.verifiedAt && <span className="measured text-muted"> {date(k.verifiedAt)}</span>}
                       </span>
+                    ) : k.lastError === STOPPED ? (
+                      <span className="text-bad">Stopped working</span>
                     ) : (
                       <span className="text-bad">Not verified{k.lastError ? `: ${k.lastError}` : ""}</span>
                     )}
+                  </p>
+                )}
+                {k && k.status === "failed" && k.lastError === STOPPED && (
+                  <p role="status" className="mt-2 rounded-[var(--radius-pill)] bg-bad-soft px-3 py-2 text-sm text-ink">
+                    {STOPPED}
                   </p>
                 )}
                 {k && k.status === "verified" && !p.runnable && <p className="mt-0.5 text-sm text-muted">Saved. Used once multi-model support ships.</p>}

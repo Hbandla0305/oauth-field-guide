@@ -116,3 +116,80 @@ export type Guide = z.infer<typeof StoredGuide>;
 export type ResearchLog = z.infer<typeof ResearchLog>;
 export type Evidence = z.infer<typeof Evidence>;
 export type Difficulty = z.infer<typeof Difficulty>;
+
+// ---------------------------------------------------------------------------------------------
+// Wait model (E1): the parts of the process behind "how long until it works", one file per
+// library guide in src/data/wait-models/<slug>.json. The headline waits are computed from these
+// by estimateWait() in ./wait-model. Contract and rules: docs/WAIT_MODEL.md.
+
+// Calendar hours (1 day = 24, 1 week = 168, 1 month = 720).
+export const WaitHours = z
+  .object({ min: z.number().nonnegative(), typical: z.number().nonnegative(), max: z.number().nonnegative() })
+  .refine((h) => h.min <= h.typical && h.typical <= h.max, { message: "needs min <= typical <= max" });
+
+export const WaitPartKind = z.enum([
+  "hands-on",
+  "verification",
+  "artifacts",
+  "review-queue",
+  "change-rounds",
+  "security-assessment",
+  "partner-approval",
+  "fixed-calendar",
+  // Thresholds that depend on your own installs (e.g. a minimum of active workspaces).
+  "adoption",
+]);
+
+const KebabId = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "kebab-case id");
+
+export const WaitPart = z.object({
+  id: KebabId,
+  kind: WaitPartKind,
+  label: z.string().min(1),
+  // dev: before it works for you. prod: before any user can connect (after every dev part).
+  clock: z.enum(["dev", "prod"]),
+  who: z.enum(["you", "provider", "third-party"]),
+  hours: WaitHours,
+  // Your own effort inside the part; null when you only wait.
+  handsOnHours: WaitHours.nullable(),
+  after: z.array(z.string()),
+  // null: every tier. Otherwise the tier ids the part applies to.
+  tiers: z.array(z.string()).min(1).nullable(),
+  // null: always happens. Otherwise the chance it happens (change rounds, optional parts).
+  probability: z.number().min(0).max(1).nullable(),
+  evidence: Evidence,
+  // YYYY or YYYY-MM the source describes.
+  observedOn: z.string().regex(/^\d{4}(-(0[1-9]|1[0-2]))?$/, "YYYY or YYYY-MM").nullable(),
+  // v1.1: an approval each customer's admin gives (tenant admin consent, org owner approval).
+  // Counted once in the clocks, for the first customer.
+  perCustomer: z.boolean().optional(),
+  // v1.1: repeats on a schedule (e.g. a yearly reassessment). Left out of both clocks.
+  recurring: z.literal("yearly").optional(),
+});
+
+export const WaitTier = z.object({
+  id: KebabId,
+  label: z.string().min(1),
+  scopes: z.array(z.string()),
+  // v1.1: "distribution" tiers differ in how the app is distributed (unlisted vs listed), not in
+  // scopes. Missing means "scope".
+  kind: z.enum(["scope", "distribution"]).optional(),
+});
+
+export const WaitModel = z.object({
+  version: z.literal(1),
+  slug: z.string().min(1),
+  researchedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD"),
+  // Least to most access.
+  tiers: z.array(WaitTier).min(1),
+  defaultTier: z.string(),
+  parts: z.array(WaitPart).min(1),
+  sources: z.array(z.object({ id: z.string(), title: z.string(), url: z.string() })),
+  notes: z.string().nullable(),
+});
+
+export type EvidenceLabel = z.infer<typeof EvidenceLabel>;
+export type WaitHours = z.infer<typeof WaitHours>;
+export type WaitPart = z.infer<typeof WaitPart>;
+export type WaitTier = z.infer<typeof WaitTier>;
+export type WaitModel = z.infer<typeof WaitModel>;

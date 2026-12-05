@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "validate": "tsx scripts/validate-guides.ts",
+    "wait-model-check": "tsx scripts/wait-model-check.ts",
+    "wait-eval": "tsx scripts/wait-eval.ts",
     "db:setup": "tsx --env-file=.env.local scripts/db-setup.ts",
     "db:migrate-auth": "tsx --env-file=.env.local scripts/db-migrate-auth.ts",
     "spend": "tsx --env-file=.env.local scripts/spend.ts",

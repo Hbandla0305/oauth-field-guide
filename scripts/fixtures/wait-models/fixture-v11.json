@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "slug": "fixture-v11",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    { "id": "unlisted", "label": "Unlisted, shared by link", "scopes": ["chat:write"], "kind": "distribution" },
+    { "id": "listed", "label": "Listed in the marketplace", "scopes": ["chat:write"], "kind": "distribution" }
+  ],
+  "defaultTier": "unlisted",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app",
+      "clock": "dev",
+      "who": "you",
+      "hours": { "min": 0.5, "typical": 1, "max": 2 },
+      "handsOnHours": { "min": 0.5, "typical": 1, "max": 2 },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "tested", "sourceIds": [], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "review",
+      "kind": "review-queue",
+      "label": "Provider review",
+      "clock": "prod",
+      "who": "provider",
+      "hours": { "min": 24, "typical": 48, "max": 96 },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "sourced", "sourceIds": ["s1"], "note": null },
+      "observedOn": "2026-10"
+    },
+    {
+      "id": "maybe-changes",
+      "kind": "change-rounds",
+      "label": "You fix what the reviewer asks for",
+      "clock": "prod",
+      "who": "you",
+      "hours": { "min": 50, "typical": 100, "max": 200 },
+      "handsOnHours": { "min": 1, "typical": 2, "max": 4 },
+      "after": ["review"],
+      "tiers": null,
+      "probability": 0.3,
+      "evidence": { "label": "inferred", "sourceIds": [], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "admin-consent",
+      "kind": "partner-approval",
+      "label": "The customer's admin approves the app",
+      "clock": "prod",
+      "who": "provider",
+      "hours": { "min": 12, "typical": 24, "max": 24 },
+      "handsOnHours": null,
+      "after": ["maybe-changes"],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "sourced", "sourceIds": ["s1"], "note": null },
+      "observedOn": "2026-10",
+      "perCustomer": true
+    },
+    {
+      "id": "installs",
+      "kind": "adoption",
+      "label": "Reach the minimum of active installs",
+      "clock": "prod",
+      "who": "you",
+      "hours": { "min": 168, "typical": 720, "max": 2160 },
+      "handsOnHours": null,
+      "after": ["review"],
+      "tiers": ["listed"],
+      "probability": null,
+      "evidence": { "label": "sourced", "sourceIds": ["s1"], "note": null },
+      "observedOn": "2026-10"
+    },
+    {
+      "id": "yearly-check",
+      "kind": "security-assessment",
+      "label": "Yearly security reassessment",
+      "clock": "prod",
+      "who": "third-party",
+      "hours": { "min": 336, "typical": 720, "max": 1440 },
+      "handsOnHours": { "min": 4, "typical": 8, "max": 16 },
+      "after": ["admin-consent"],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "inferred", "sourceIds": [], "note": null },
+      "observedOn": null,
+      "recurring": "yearly"
+    }
+  ],
+  "sources": [{ "id": "s1", "title": "Provider docs", "url": "https://example.com/docs" }],
+  "notes": null
+}

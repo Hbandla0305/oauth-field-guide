@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "slug": "fixture-parallel",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    { "id": "basic", "label": "Sign-in only", "scopes": ["openid", "email", "profile"] },
+    { "id": "restricted", "label": "Read mail", "scopes": ["https://www.googleapis.com/auth/gmail.readonly"] }
+  ],
+  "defaultTier": "basic",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the OAuth client",
+      "clock": "dev",
+      "who": "you",
+      "hours": { "min": 0.5, "typical": 1, "max": 2 },
+      "handsOnHours": { "min": 0.5, "typical": 1, "max": 2 },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "tested", "sourceIds": [], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "verify-domain",
+      "kind": "verification",
+      "label": "Verify your domain",
+      "clock": "dev",
+      "who": "provider",
+      "hours": { "min": 24, "typical": 48, "max": 96 },
+      "handsOnHours": { "min": 0.25, "typical": 0.25, "max": 0.5 },
+      "after": ["create-app"],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "sourced", "sourceIds": ["s1"], "note": null },
+      "observedOn": "2025-11"
+    },
+    {
+      "id": "write-policy",
+      "kind": "artifacts",
+      "label": "Write the privacy policy",
+      "clock": "dev",
+      "who": "you",
+      "hours": { "min": 4, "typical": 8, "max": 16 },
+      "handsOnHours": { "min": 2, "typical": 4, "max": 8 },
+      "after": ["create-app"],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "inferred", "sourceIds": [], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "review",
+      "kind": "review-queue",
+      "label": "Provider review",
+      "clock": "prod",
+      "who": "provider",
+      "hours": { "min": 72, "typical": 168, "max": 336 },
+      "handsOnHours": null,
+      "after": ["write-policy"],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "sourced", "sourceIds": ["s1"], "note": null },
+      "observedOn": "2026-06"
+    },
+    {
+      "id": "changes",
+      "kind": "change-rounds",
+      "label": "The reviewer asks for changes",
+      "clock": "prod",
+      "who": "provider",
+      "hours": { "min": 72, "typical": 120, "max": 168 },
+      "handsOnHours": { "min": 1, "typical": 2, "max": 4 },
+      "after": ["review"],
+      "tiers": null,
+      "probability": 0.3,
+      "evidence": { "label": "unverified", "sourceIds": ["s2"], "note": "Forum reports" },
+      "observedOn": "2024-01"
+    },
+    {
+      "id": "security",
+      "kind": "security-assessment",
+      "label": "Independent security assessment",
+      "clock": "prod",
+      "who": "third-party",
+      "hours": { "min": 336, "typical": 720, "max": 1440 },
+      "handsOnHours": { "min": 4, "typical": 10, "max": 20 },
+      "after": ["review"],
+      "tiers": ["restricted"],
+      "probability": null,
+      "evidence": { "label": "inferred", "sourceIds": [], "note": null },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    { "id": "s1", "title": "Provider review times", "url": "https://example.com/review" },
+    { "id": "s2", "title": "Developer forum thread", "url": "https://example.com/forum" }
+  ],
+  "notes": "Test fixture for scripts/wait-model-check.ts."
+}

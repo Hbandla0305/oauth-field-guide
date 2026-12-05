@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "slug": "fixture-probability",
+  "researchedOn": "2026-12-05",
+  "tiers": [{ "id": "all", "label": "Any access", "scopes": [] }],
+  "defaultTier": "all",
+  "parts": [
+    {
+      "id": "setup",
+      "kind": "hands-on",
+      "label": "Set up",
+      "clock": "dev",
+      "who": "you",
+      "hours": { "min": 10, "typical": 10, "max": 10 },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": { "label": "tested", "sourceIds": [], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "half",
+      "kind": "change-rounds",
+      "label": "Happens half the time",
+      "clock": "prod",
+      "who": "you",
+      "hours": { "min": 100, "typical": 100, "max": 100 },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": null,
+      "probability": 0.5,
+      "evidence": { "label": "tested", "sourceIds": [], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "just-under-half",
+      "kind": "change-rounds",
+      "label": "Happens a bit less than half the time",
+      "clock": "prod",
+      "who": "you",
+      "hours": { "min": 1000, "typical": 1000, "max": 1000 },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": null,
+      "probability": 0.49,
+      "evidence": { "label": "tested", "sourceIds": [], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "one-in-ten",
+      "kind": "change-rounds",
+      "label": "Happens one time in ten",
+      "clock": "prod",
+      "who": "you",
+      "hours": { "min": 50, "typical": 50, "max": 50 },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": null,
+      "probability": 0.1,
+      "evidence": { "label": "tested", "sourceIds": [], "note": null },
+      "observedOn": null
+    },
+    {
+      "id": "rare",
+      "kind": "change-rounds",
+      "label": "Rarely happens",
+      "clock": "prod",
+      "who": "you",
+      "hours": { "min": 5000, "typical": 5000, "max": 5000 },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": null,
+      "probability": 0.09,
+      "evidence": { "label": "tested", "sourceIds": [], "note": null },
+      "observedOn": null
+    }
+  ],
+  "sources": [],
+  "notes": null
+}

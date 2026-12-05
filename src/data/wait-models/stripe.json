@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "slug": "stripe",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "read",
+      "label": "Read permissions",
+      "scopes": [
+        "customer_read",
+        "charge_read",
+        "invoice_read",
+        "subscription_read",
+        "event_read"
+      ]
+    },
+    {
+      "id": "write",
+      "label": "Write permissions",
+      "scopes": [
+        "customer_read",
+        "customer_write",
+        "invoice_write",
+        "charge_write"
+      ]
+    },
+    {
+      "id": "sensitive",
+      "label": "Webhook and account-wide permissions",
+      "scopes": [
+        "webhook_read",
+        "webhook_write",
+        "user_email_read"
+      ]
+    }
+  ],
+  "defaultTier": "read",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create a Stripe App with OAuth access type and public distribution, then upload it",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 3
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 3
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "external-test",
+      "kind": "hands-on",
+      "label": "Set an external test version and install it via the test link",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Up to 25 testers per app can install before review."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "activate-account",
+      "kind": "verification",
+      "label": "Activate your Stripe account (required to publish)",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 24,
+        "max": 120
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 2
+      },
+      "after": [
+        "external-test"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Activation is a stated requirement; its duration is our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "listing",
+      "kind": "artifacts",
+      "label": "Write the listing, feature screenshots, testing guidance, test credentials and permission justifications",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 4,
+        "typical": 24,
+        "max": 96
+      },
+      "handsOnHours": {
+        "min": 3,
+        "typical": 6,
+        "max": 16
+      },
+      "after": [
+        "external-test"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "marketplace-review",
+      "kind": "review-queue",
+      "label": "Stripe App Marketplace review",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 48,
+        "typical": 144,
+        "max": 336
+      },
+      "handsOnHours": null,
+      "after": [
+        "activate-account",
+        "listing"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Stripe says you get an approval or feedback email within 4 business days. No developer reports found."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "resubmission",
+      "kind": "change-rounds",
+      "label": "Stripe requests changes; fix and resubmit for another review",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 72,
+        "typical": 168,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "marketplace-review"
+      ],
+      "tiers": null,
+      "probability": 0.4,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "sensitive-justification",
+      "kind": "change-rounds",
+      "label": "Extra justification for account-wide webhook permissions",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 48,
+        "typical": 144,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 2,
+        "max": 6
+      },
+      "after": [
+        "marketplace-review"
+      ],
+      "tiers": [
+        "sensitive"
+      ],
+      "probability": 0.4,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Stripe docs: Publish an app to the Stripe App Marketplace",
+      "url": "https://docs.stripe.com/stripe-apps/publish-app"
+    },
+    {
+      "id": "s2",
+      "title": "Stripe docs: Test your app externally",
+      "url": "https://docs.stripe.com/stripe-apps/test-app"
+    },
+    {
+      "id": "s3",
+      "title": "Stripe docs: Stripe Apps permissions reference",
+      "url": "https://docs.stripe.com/stripe-apps/reference/permissions"
+    }
+  ],
+  "notes": "Stripe deprecated the Connect authentication method for this use, so the model follows Stripe Apps OAuth. The public install link only works after the app is published. One app per account."
+}

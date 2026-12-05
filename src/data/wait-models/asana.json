@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "slug": "asana",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "identity",
+      "label": "Sign-in only (OpenID Connect)",
+      "scopes": [
+        "openid",
+        "email",
+        "profile"
+      ]
+    },
+    {
+      "id": "read",
+      "label": "Read tasks, projects and comments",
+      "scopes": [
+        "tasks:read",
+        "projects:read",
+        "stories:read",
+        "workspaces:read",
+        "users:read"
+      ]
+    },
+    {
+      "id": "write",
+      "label": "Read and write tasks and comments",
+      "scopes": [
+        "tasks:read",
+        "projects:read",
+        "workspaces:read",
+        "users:read",
+        "tasks:write",
+        "stories:write"
+      ]
+    },
+    {
+      "id": "listed",
+      "label": "Listed in the Asana app directory",
+      "scopes": [
+        "tasks:read",
+        "tasks:write",
+        "projects:read"
+      ]
+    }
+  ],
+  "defaultTier": "write",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app in the Asana developer console, pick scopes and add an HTTPS redirect URL",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "run-flow",
+      "kind": "hands-on",
+      "label": "Run the authorization code flow against your own workspace",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "share-any-workspace",
+      "kind": "hands-on",
+      "label": "Set distribution to Any workspace so any Asana user with the link can authorize",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.05,
+        "typical": 0.1,
+        "max": 0.25
+      },
+      "handsOnHours": {
+        "min": 0.05,
+        "typical": 0.1,
+        "max": 0.25
+      },
+      "after": [
+        "run-flow"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1",
+          "s3"
+        ],
+        "note": "No review is described for sharing; Enterprise admins can still block or approve the app per organization."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "listing-artifacts",
+      "kind": "artifacts",
+      "label": "Prepare icon, images, descriptions, support and privacy URLs, and a screencast",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 4,
+        "typical": 24,
+        "max": 96
+      },
+      "handsOnHours": {
+        "min": 2,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "share-any-workspace"
+      ],
+      "tiers": [
+        "listed"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "listing-review",
+      "kind": "review-queue",
+      "label": "Asana reviews the app directory submission",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 48,
+        "typical": 168,
+        "max": 504
+      },
+      "handsOnHours": null,
+      "after": [
+        "listing-artifacts"
+      ],
+      "tiers": [
+        "listed"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Asana aims for an initial response within one week; apps with app components add security review and QA."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "listing-changes",
+      "kind": "change-rounds",
+      "label": "Asana emails required changes and you resubmit",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 72,
+        "typical": 168,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "listing-review"
+      ],
+      "tiers": [
+        "listed"
+      ],
+      "probability": 0.4,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Asana docs: Share your app (manage distribution)",
+      "url": "https://developers.asana.com/docs/manage-distribution"
+    },
+    {
+      "id": "s2",
+      "title": "Asana docs: Publish your app",
+      "url": "https://developers.asana.com/docs/publish-your-app"
+    },
+    {
+      "id": "s3",
+      "title": "Asana forum: New options for sharing your OAuth app (Apr 2023)",
+      "url": "https://forum.asana.com/t/new-options-for-sharing-your-oauth-app/393131"
+    },
+    {
+      "id": "s4",
+      "title": "Asana docs: OAuth scopes",
+      "url": "https://developers.asana.com/docs/oauth-scopes"
+    }
+  ],
+  "notes": "Asana's publish page also says submission is needed to reach users beyond your organization, which conflicts with the distribution page and the 2023 announcement; we follow the latter two. Enterprise admins can block an app per organization."
+}

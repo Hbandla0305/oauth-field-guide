@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "slug": "calendly",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "read",
+      "label": "Read meetings and availability",
+      "scopes": [
+        "users:read",
+        "event_types:read",
+        "scheduled_events:read",
+        "availability:read"
+      ]
+    },
+    {
+      "id": "write",
+      "label": "Write events and webhooks",
+      "scopes": [
+        "users:read",
+        "scheduled_events:read",
+        "scheduled_events:write",
+        "event_types:write",
+        "webhooks:write",
+        "scheduling_links:write"
+      ]
+    },
+    {
+      "id": "org",
+      "label": "Organization and activity log",
+      "scopes": [
+        "organizations:read",
+        "organizations:write",
+        "activity_log:read"
+      ]
+    }
+  ],
+  "defaultTier": "read",
+  "parts": [
+    {
+      "id": "sandbox-app",
+      "kind": "hands-on",
+      "label": "Create a Sandbox OAuth app in Calendly developer tools with a localhost redirect",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "run-flow",
+      "kind": "hands-on",
+      "label": "Run the PKCE (S256) code flow against your own account",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "sandbox-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "production-app",
+      "kind": "hands-on",
+      "label": "Create a separate Production app with an HTTPS redirect URI",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "run-flow"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Calendly recommends a separate Production app for real customer data; no review step is described."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Calendly developer: Creating an OAuth app",
+      "url": "https://developer.calendly.com/creating-an-oauth-app"
+    },
+    {
+      "id": "s2",
+      "title": "Calendly developer: Authorization scopes",
+      "url": "https://developer.calendly.com/docs/authentication/scopes"
+    }
+  ],
+  "notes": "No review is described. New apps get no API access until scopes are requested and the user approves them at consent; some features depend on the user's Calendly plan."
+}

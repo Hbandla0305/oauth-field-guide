@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "slug": "figma",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "read",
+      "label": "Read file content and metadata",
+      "scopes": [
+        "file_content:read",
+        "file_metadata:read",
+        "current_user:read"
+      ]
+    },
+    {
+      "id": "write",
+      "label": "Comments and webhooks",
+      "scopes": [
+        "file_content:read",
+        "file_comments:read",
+        "file_comments:write",
+        "webhooks:write"
+      ]
+    },
+    {
+      "id": "enterprise",
+      "label": "Variables (Enterprise plan only)",
+      "scopes": [
+        "file_variables:read",
+        "file_variables:write"
+      ]
+    }
+  ],
+  "defaultTier": "read",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the OAuth app, set redirect URLs and scopes",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "draft-test",
+      "kind": "hands-on",
+      "label": "Test the draft app with your own account",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Draft apps work only for you and your plan admins."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "review-artifacts",
+      "kind": "artifacts",
+      "label": "Write testing instructions, provide test credentials or a trial URL, logo, description and optional video",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 2,
+        "typical": 8,
+        "max": 48
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 3,
+        "max": 8
+      },
+      "after": [
+        "draft-test"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "public-review",
+      "kind": "review-queue",
+      "label": "Figma reviews the public app",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 672,
+        "max": 1344
+      },
+      "handsOnHours": null,
+      "after": [
+        "review-artifacts"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "unverified",
+        "sourceIds": [
+          "s2",
+          "s3"
+        ],
+        "note": "Figma publishes no SLA. Developers reported about a month (May 2026) and over 7 weeks (Oct to Dec 2026); staff cite high submission volume."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "review-rejection",
+      "kind": "change-rounds",
+      "label": "Rejected (for example the reviewer could not complete OAuth); fix and resubmit",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 336,
+        "typical": 672,
+        "max": 1344
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "public-review"
+      ],
+      "tiers": null,
+      "probability": 0.3,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Figma docs: OAuth apps",
+      "url": "https://developers.figma.com/docs/rest-api/oauth-apps/"
+    },
+    {
+      "id": "s2",
+      "title": "Figma forum: OAuth app review pending for over 5 weeks (Nov 2026)",
+      "url": "https://forum.figma.com/report-a-problem-6/oauth-app-review-pending-for-over-5-weeks-request-for-help-frameparcel-60429"
+    },
+    {
+      "id": "s3",
+      "title": "Figma forum: How long does OAuth app approval usually take (May 2026)",
+      "url": "https://forum.figma.com/report-a-problem-6/how-long-does-figma-oauth-app-approval-usually-take-and-is-there-any-way-to-speed-up-the-review-process-53759"
+    },
+    {
+      "id": "s4",
+      "title": "Figma docs: Scopes",
+      "url": "https://developers.figma.com/docs/rest-api/scopes/"
+    }
+  ],
+  "notes": "A private app for your own team or organization publishes the same day with no review but cannot reach other users. Scope changes on a public app go back through review."
+}

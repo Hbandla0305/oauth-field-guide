@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "slug": "dropbox",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "signin",
+      "label": "Sign-in and account info",
+      "scopes": [
+        "openid",
+        "email",
+        "profile",
+        "account_info.read"
+      ]
+    },
+    {
+      "id": "app-folder",
+      "label": "App folder file access",
+      "scopes": [
+        "files.metadata.read",
+        "files.content.read",
+        "files.content.write"
+      ]
+    },
+    {
+      "id": "full",
+      "label": "Full Dropbox file access",
+      "scopes": [
+        "files.metadata.read",
+        "files.content.read",
+        "files.content.write",
+        "sharing.read"
+      ]
+    },
+    {
+      "id": "team",
+      "label": "Team (Business API) scopes",
+      "scopes": [
+        "team_info.read",
+        "members.read"
+      ]
+    }
+  ],
+  "defaultTier": "full",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create a scoped app in the App Console, tick scopes and add a redirect URI",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "run-flow",
+      "kind": "hands-on",
+      "label": "Run the code flow against your own Dropbox account",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "enable-users",
+      "kind": "hands-on",
+      "label": "Enable additional development users so others can link (up to 500)",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.05,
+        "typical": 0.1,
+        "max": 0.25
+      },
+      "handsOnHours": {
+        "min": 0.05,
+        "typical": 0.1,
+        "max": 0.25
+      },
+      "after": [
+        "run-flow"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "production-application",
+      "kind": "artifacts",
+      "label": "Add an app icon and apply for production with a detailed description of API use",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 4,
+        "max": 24
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 3
+      },
+      "after": [
+        "enable-users"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Review starts only after 50 linked users unless early review is requested and granted."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "production-review",
+      "kind": "review-queue",
+      "label": "Dropbox production approval review",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 24,
+        "typical": 96,
+        "max": 336
+      },
+      "handsOnHours": null,
+      "after": [
+        "production-application"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Dropbox says it responds to nearly all production requests within a few business days. The max is the two-week window before linking freezes."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "production-changes",
+      "kind": "change-rounds",
+      "label": "Rejected for branding or over-broad access; fix and reapply",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 48,
+        "typical": 120,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 3,
+        "max": 8
+      },
+      "after": [
+        "production-review"
+      ],
+      "tiers": null,
+      "probability": 0.2,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Dropbox: DBX Platform developer guide",
+      "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide"
+    },
+    {
+      "id": "s2",
+      "title": "Dropbox: Developer support",
+      "url": "https://www.dropbox.com/developers/support"
+    }
+  ],
+  "notes": "Up to 50 users can link the same day with no review; the prod clock here is the path to unlimited users. Once 50 users link you have two weeks to be approved or new linking freezes. Team scopes need a Dropbox team admin to authorize."
+}

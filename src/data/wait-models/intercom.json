@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "slug": "intercom",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "standard",
+      "label": "People and conversation data",
+      "scopes": [
+        "Read conversations",
+        "Write conversations",
+        "Read tickets",
+        "Write tickets",
+        "Read and list users and companies"
+      ]
+    },
+    {
+      "id": "extended",
+      "label": "Workspace data (admins, articles, AI content)",
+      "scopes": [
+        "Read admins",
+        "Read and List articles",
+        "Read and write AI content"
+      ]
+    },
+    {
+      "id": "admin",
+      "label": "Admin-changing scopes",
+      "scopes": [
+        "Update admins",
+        "Read admin activity logs"
+      ]
+    }
+  ],
+  "defaultTier": "standard",
+  "parts": [
+    {
+      "id": "dev-workspace",
+      "kind": "hands-on",
+      "label": "Create a free development workspace",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app in the Developer Hub, tick Use OAuth and add a redirect URL",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [
+        "dev-workspace"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "review-artifacts",
+      "kind": "artifacts",
+      "label": "Record an end-to-end video of install, every feature and uninstall; write the description and test setup",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 3,
+        "typical": 24,
+        "max": 72
+      },
+      "handsOnHours": {
+        "min": 2,
+        "typical": 4,
+        "max": 8
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "app-review",
+      "kind": "review-queue",
+      "label": "Intercom app review",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 24,
+        "typical": 168,
+        "max": 360
+      },
+      "handsOnHours": null,
+      "after": [
+        "review-artifacts"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1",
+          "s3"
+        ],
+        "note": "The Developer Hub banner says up to seven business days. A 2021 report described 15 days with no review."
+      },
+      "observedOn": "2021-03"
+    },
+    {
+      "id": "review-changes",
+      "kind": "change-rounds",
+      "label": "Scopes or video rejected; fix and resubmit",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 72,
+        "typical": 168,
+        "max": 240
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "app-review"
+      ],
+      "tiers": [
+        "standard",
+        "extended"
+      ],
+      "probability": 0.4,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Resubmissions can also take up to seven business days."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "admin-changes",
+      "kind": "change-rounds",
+      "label": "Reviewer questions admin-changing scopes; justify or drop them",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 72,
+        "typical": 168,
+        "max": 240
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "app-review"
+      ],
+      "tiers": [
+        "admin"
+      ],
+      "probability": 0.6,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Intercom developer docs: App review and publishing",
+      "url": "https://developers.intercom.com/docs/publish-to-the-app-store/review-publish-your-app"
+    },
+    {
+      "id": "s2",
+      "title": "Intercom developer docs: Setting up OAuth",
+      "url": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth"
+    },
+    {
+      "id": "s3",
+      "title": "Intercom community: Past the 14 day app submission review window (Mar 2021)",
+      "url": "https://community.intercom.com/apps-integrations-25/past-the-14-day-app-submission-review-window-can-t-get-a-response-from-support-can-i-get-my-app-reviewed-1096"
+    }
+  ],
+  "notes": "Intercom scopes are permission names, not strings. Approved apps go live as public unlisted; App Store listing is an optional extra step."
+}

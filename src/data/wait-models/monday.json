@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "slug": "monday",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "read",
+      "label": "Read boards, items and docs",
+      "scopes": [
+        "me:read",
+        "boards:read",
+        "items:read",
+        "workspaces:read",
+        "docs:read",
+        "updates:read"
+      ]
+    },
+    {
+      "id": "write",
+      "label": "Create and update items",
+      "scopes": [
+        "me:read",
+        "boards:read",
+        "boards:write",
+        "items:read",
+        "items:write",
+        "updates:write",
+        "webhooks:write"
+      ]
+    },
+    {
+      "id": "listed",
+      "label": "Listed on the monday marketplace",
+      "scopes": [
+        "boards:read",
+        "boards:write"
+      ]
+    }
+  ],
+  "defaultTier": "write",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app in the Developer Center and set scopes and redirect URLs",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "authorize-own",
+      "kind": "hands-on",
+      "label": "Authorize your own account with the OAuth 2.1 flow",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1.5
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1.5
+      },
+      "after": [
+        "create-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "promote-and-share",
+      "kind": "hands-on",
+      "label": "Promote the version to live, accept developer terms and click Share App",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 0.5
+      },
+      "after": [
+        "authorize-own"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Anyone with the share URL can install; unvetted apps show a banner."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "listing-artifacts",
+      "kind": "artifacts",
+      "label": "Meet listing guidelines and the review checklist, then submit the form",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 8,
+        "typical": 72,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 12,
+        "max": 40
+      },
+      "after": [
+        "promote-and-share"
+      ],
+      "tiers": [
+        "listed"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s3"
+        ],
+        "note": null
+      },
+      "observedOn": null
+    },
+    {
+      "id": "first-response",
+      "kind": "review-queue",
+      "label": "monday marketplace team gives the initial response",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 24,
+        "typical": 108,
+        "max": 168
+      },
+      "handsOnHours": null,
+      "after": [
+        "listing-artifacts"
+      ],
+      "tiers": [
+        "listed"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s3",
+          "s4"
+        ],
+        "note": "Stated as within 72 business hours."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "review-board",
+      "kind": "change-rounds",
+      "label": "Work through flagged items on the review board until approved",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 168,
+        "typical": 504,
+        "max": 1440
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 16,
+        "max": 60
+      },
+      "after": [
+        "first-response"
+      ],
+      "tiers": [
+        "listed"
+      ],
+      "probability": 0.8,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s3"
+        ],
+        "note": "Review covers nine areas and is iterative; total length is not stated."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "monday.com apps docs: OAuth",
+      "url": "https://developer.monday.com/apps/docs/oauth"
+    },
+    {
+      "id": "s2",
+      "title": "monday.com apps docs: Install and share your apps",
+      "url": "https://developer.monday.com/apps/docs/install-and-share-your-apps"
+    },
+    {
+      "id": "s3",
+      "title": "monday.com apps docs: Submit your app",
+      "url": "https://developer.monday.com/apps/docs/submit-your-app"
+    },
+    {
+      "id": "s4",
+      "title": "monday developer community: How long does the review process take (May 2025)",
+      "url": "https://developer-community.monday.com/api-apps-framework-4/how-long-does-the-review-process-take-to-publish-an-app-4156"
+    },
+    {
+      "id": "s5",
+      "title": "monday.com OAuth authorization server metadata",
+      "url": "https://auth.monday.com/oauth_ms/.well-known/oauth-authorization-server"
+    }
+  ],
+  "notes": "Marketplace listing is optional for reaching users. monday says apps built primarily with no-code platforms or AI-generated code are not eligible for the marketplace, and near-duplicates may be declined."
+}

@@ -2,10 +2,11 @@
 
 import { useId, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { WaitModel, WaitPart } from "@/lib/guide-schema";
-import { headlineRange, type WaitEstimate } from "@/lib/wait-model";
+import { headlineRange, isProviderSide, type WaitEstimate } from "@/lib/wait-model";
 import { formatHours } from "@/lib/format";
-import { EvidenceTag, type SourceIndex } from "../evidence";
-import { InfoTip } from "../info-tip";
+import { EVIDENCE, type SourceIndex } from "../evidence";
+import { HoverCard, InfoTip } from "../info-tip";
+import { safeHref } from "@/lib/request-guard";
 import { Reading } from "../ui/reading";
 import { WaitRail } from "../ui/wait-rail";
 
@@ -341,10 +342,66 @@ function PartRow({ part, sources }: { part: WaitPart; sources: SourceIndex }) {
           </span>
         )}
         <span className="measured shrink-0 text-sm text-ink-2">{formatHours({ min: part.hours.min, max: part.hours.max })}</span>
-        <EvidenceTag evidence={part.evidence} sources={sources} align="end" />
+        <PartEvidence evidence={part.evidence} sources={sources} />
       </div>
       {note && <p className="mt-1 text-xs text-person">{note}</p>}
     </div>
+  );
+}
+
+// What the any-user wait hangs on for the picked tier: the provider-side and adoption parts on
+// the prod critical path, in order. Replaces the stored "What you wait on" text when a model exists.
+export function WaitingOn({ model, estimate }: { model: WaitModel; estimate: WaitEstimate }) {
+  const byId = new Map(model.parts.map((p) => [p.id, p]));
+  const prodPath = estimate.prod.path.map((id) => byId.get(id)!).filter((p) => p.clock === "prod");
+  const waits = prodPath.filter((p) => isProviderSide(p) || p.kind === "adoption");
+  if (!prodPath.length) return <>Nothing: any user can connect as soon as it works for you.</>;
+  if (!waits.length) return <>Nothing from the provider; only your own steps.</>;
+  return (
+    <ol className="space-y-1">
+      {waits.map((p, i) => (
+        <li key={p.id} className="flex gap-2">
+          <span className="measured text-muted">{i + 1}</span>
+          <span>{p.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Evidence chip for a part: the label, then the source count as its own small text (no joined
+// meta string). Hover or click shows what the label means and links each source.
+function PartEvidence({ evidence, sources }: { evidence: WaitPart["evidence"]; sources: SourceIndex }) {
+  const e = EVIDENCE[evidence.label];
+  const cited = evidence.sourceIds.flatMap((id) => (sources.has(id) ? [sources.get(id)!] : []));
+  const count = cited.length ? `${cited.length} source${cited.length > 1 ? "s" : ""}` : null;
+  return (
+    <HoverCard
+      label={`Evidence: ${e.label}${count ? `, ${count}` : ""}. Show details`}
+      align="end"
+      trigger={
+        <span className="inline-flex items-center gap-3 text-xs">
+          <span className={`inline-flex items-center gap-1 font-medium ${e.text}`}>
+            <span className={`size-1.5 rounded-full ${e.dot}`} aria-hidden />
+            {e.label}
+          </span>
+          {count && <span className="text-muted underline decoration-line-2 underline-offset-2">{count}</span>}
+        </span>
+      }
+    >
+      <span className="block font-medium">{e.label}</span>
+      <span className="block text-surface/75">{e.meaning}.</span>
+      {evidence.note && <span className="mt-2 block">{evidence.note}</span>}
+      {cited.length > 0 && (
+        <span className="mt-2 block space-y-1 border-t border-surface/15 pt-2">
+          {cited.map((s) => (
+            <a key={s.n} href={safeHref(s.url)} target="_blank" rel="noreferrer" className="block truncate underline decoration-surface/30 underline-offset-2 hover:decoration-surface">
+              [{s.n}] {s.title}
+            </a>
+          ))}
+        </span>
+      )}
+    </HoverCard>
   );
 }
 

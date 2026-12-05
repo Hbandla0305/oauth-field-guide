@@ -165,7 +165,17 @@ const evalOut = JSON.parse(
 );
 check("eval: median ratio", evalOut.summary.medianRatio, 2);
 check("eval: share within plan-for", evalOut.summary.withinPlanForShare, 0.667);
-check("eval: cases with no model", evalOut.summary.noModel, [{ id: "no-model", slug: "fixture-missing" }]);
+check("eval: cases with no model, scored and pending", evalOut.summary.noModel, [
+  { id: "no-model", slug: "fixture-missing", set: "cases" },
+  { id: "pending-no-model", slug: "fixture-missing", set: "lowerBounds" },
+]);
+check("eval: provider statements are reported, not scored", [evalOut.summary.evaluated, evalOut.summary.providerStatements.evaluated], [3, 1]);
+check("eval: lower bounds score plan-for >= the wait so far", [evalOut.summary.lowerBounds.evaluated, evalOut.summary.lowerBounds.planForCoversShare], [2, 0.5]);
+check("eval: the pending miss is listed", evalOut.lowerBoundRows.map((r: { id: string; withinPlanFor: boolean }) => [r.id, r.withinPlanFor]), [["pending-ok", true], ["pending-miss", false]]);
+const withProvider = JSON.parse(
+  execFileSync(process.execPath, [require.resolve("tsx/cli"), join(__dirname, "wait-eval.ts"), "--json", "--include-provider", "--eval", join(__dirname, "fixtures/wait-eval.json"), "--models", fixtures], { encoding: "utf8" }),
+);
+check("eval: --include-provider scores them", [withProvider.summary.evaluated, withProvider.summary.providerStatements], [4, null]);
 check("eval: invalid models are skipped, not fatal", evalOut.summary.invalidModels, ["fixture-cycle.json"]);
 
 console.log(`${passes} passed, ${failures} failed`);

@@ -22,7 +22,7 @@ import { safeHref } from "@/lib/request-guard";
 import { costLabel } from "@/lib/cost";
 import { formatRange } from "@/lib/format";
 import { CopyPrompt, PendingReview, buildPrompt } from "./copy-prompt";
-import { ComputedVerdict } from "./wait-estimate";
+import { ComputedVerdict, WaitingOn } from "./wait-estimate";
 import { estimateWait, headlineRange } from "@/lib/wait-model";
 
 // Every section is in the page (and in what search engines read); the side list jumps between
@@ -89,7 +89,7 @@ export function GuideView({
     <dl className="grid gap-5 px-6 py-5 text-[0.9375rem] md:col-span-2 md:grid-cols-[1fr_1fr_auto] md:items-start">
       <div>
         <dt className="text-muted">What you wait on</dt>
-        <dd className="mt-1 text-ink-2">{v.timeToProd.waitingOn}</dd>
+        <dd className="mt-1 text-ink-2">{waitModel && estimate ? <WaitingOn model={waitModel} estimate={estimate} /> : v.timeToProd.waitingOn}</dd>
       </div>
       <div>
         <dt className="text-muted">Cost</dt>

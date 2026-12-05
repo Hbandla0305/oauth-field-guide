@@ -135,16 +135,30 @@ ranges like "3 to 5 days" or "Same day to 2 weeks".
 - The guide page panel recomputes both clocks in the browser for the picked tier; the server
   renders the default tier, so the content is right without scripts.
 
-## Accuracy eval: `npm run wait-eval [-- --json] [--eval file] [--models dir]`
+## Accuracy eval: `npm run wait-eval [-- --json] [--include-provider] [--eval file] [--models dir]`
 
 Reads `src/data/wait-eval.json`:
 
 ```jsonc
-{ "cases": [{ "id": "...", "slug": "google", "tier": "restricted", "clock": "prod",
-  "observedHours": 1500, "observedOn": "2026-05", "source": { "title": "...", "url": "https://..." }, "note": null }] }
+{
+  "cases": [{ "id": "...", "slug": "google", "tier": "restricted", "clock": "prod", "observedHours": 1500,
+    "observedOn": "2026-05", "evidence": "firsthand", "source": { "title": "...", "url": "https://..." }, "note": null }],
+  // Same row shape: approvals still pending when reported, so observedHours is a minimum.
+  "lowerBounds": []
+}
 ```
 
-For each case whose slug has a valid model it prints observed vs typical vs plan-for, then the
-median of |ln(observed / typical)| as a ratio ("typical is within 1.6x of reality on median"), the
-share of cases with observed <= plan-for, and the cases with no model. Missing or unknown tiers
-are scored on the default tier and marked. Report only: always exits 0.
+`evidence` is firsthand, practitioner-aggregate, secondhand or provider-statement (missing counts as
+firsthand).
+
+- **cases**: for each case whose slug has a valid model, observed vs typical vs plan-for, then the
+  median of |ln(observed / typical)| as a ratio ("typical is within 1.6x of reality on median") and
+  the share with observed <= plan-for. Provider-statement cases are listed separately and not
+  scored by default, since the models are built largely from provider docs; `--include-provider`
+  scores them too.
+- **lowerBounds**: scored only on whether plan-for >= observedHours; a pending wait already past
+  plan-for is a miss. Listed per row.
+- Cases with no model are listed by slug and id. Missing or unknown tiers are scored on the
+  default tier and marked.
+
+Report only: always exits 0.

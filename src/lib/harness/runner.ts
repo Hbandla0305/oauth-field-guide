@@ -580,6 +580,19 @@ export async function cancel(deps: RunnerDeps, runId: string, userId: string): P
   return { cancelling: true };
 }
 
+// Expires a run nobody is driving (the daily cron): settles its hold to what it used, rejects
+// pending approvals, records why. Returns false when the run already finished or is busy.
+export async function expireRun(deps: RunnerDeps, runId: string, status: "failed" | "cancelled", reason: string): Promise<boolean> {
+  let expired = false;
+  await deps.store.withLock(runId, HARNESS.lockWaitMs, async () => {
+    const run = await deps.store.getRun(runId);
+    if (!run || TERMINAL.has(run.status)) return;
+    await finish(openSession(deps, run), status, reason);
+    expired = true;
+  });
+  return expired;
+}
+
 // The run as the API returns it: events after `afterSeq`, pending approvals, artifacts. Everything
 // is redacted again on the way out.
 export async function runView(store: RunStore, runId: string, userId: string, afterSeq = 0): Promise<RunView> {

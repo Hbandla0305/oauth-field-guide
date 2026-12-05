@@ -9,7 +9,7 @@ import { escapeData, fenceToolResult } from "../src/lib/harness/fence";
 import { scriptedModel, toAnthropicMessages, toOpenAIInput, toolSchema, type NeutralMessage, type ScriptedStep, type ToolCall } from "../src/lib/harness/model";
 import { redact, redactDeep } from "../src/lib/harness/redact";
 import { buildRegistry, defineTool } from "../src/lib/harness/registry";
-import { advance, approve, cancel, runView, RunBusy, RunNotFound, RunRequestError, taskMessage, type RunnerDeps } from "../src/lib/harness/runner";
+import { advance, approve, cancel, expireRun, runView, RunBusy, RunNotFound, RunRequestError, taskMessage, type RunnerDeps } from "../src/lib/harness/runner";
 import { memoryStore, type RunRow } from "../src/lib/harness/store";
 import type { Budget, Payer, RunEvent } from "../src/lib/harness/types";
 
@@ -225,6 +225,20 @@ async function main() {
   });
 
   // ---- Runner ----
+
+  await check("expireRun closes an abandoned run, rejects its approvals, settles once, and skips finished runs", async () => {
+    counters.irreversible = [];
+    const s = await setup([{ text: "Sending.", toolCalls: [call("demo_irreversible", { to: "a@example.com", subject: "Hi" })] }]);
+    await advance(s.deps, s.runId, s.userId);
+    assert.equal(runOf(s).status, "waiting_approval");
+    assert.equal(await expireRun(s.deps, s.runId, "cancelled", "No answer for 30 days."), true);
+    assert.equal(runOf(s).status, "cancelled");
+    assert.equal((await s.store.pendingApprovals(s.runId)).length, 0, "pending approvals rejected");
+    assert.equal(counters.irreversible.length, 0, "the gated tool never ran");
+    assert.equal(s.settles.length, 1, "settled once");
+    assert.equal(await expireRun(s.deps, s.runId, "failed", "again"), false, "a finished run is left alone");
+    assert.equal(s.settles.length, 1, "still settled once");
+  });
 
   await check("gated tool creates an approval and does not run", async () => {
     counters.irreversible = [];

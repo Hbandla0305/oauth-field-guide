@@ -228,9 +228,13 @@ returning id`,
   // The daily sweep (/api/cron/sweep): refund every hold still open after 15 minutes, because the
   // function that took it died before settling or refunding. Same row as `refund`, so
   // credit_ledger_close_once makes it a no-op for a hold that closes at the same moment.
+  // Agent runs (ref agent:...) are excluded: a run can legitimately wait days for an approval while
+  // its hold stays reserved. Abandoned runs are expired by the same cron (expireRun in
+  // src/lib/harness/runner.ts), which settles their hold to what they used.
   sweepHolds: `insert into credit_ledger (user_id, kind, amount, reason, ref)
 select h.user_id, 'refund', -h.amount, h.reason, h.ref from credit_ledger h
 where h.kind = 'hold' and h.created_at < now() - interval '15 minutes'
+  and (h.ref is null or h.ref not like 'agent:%')
   and not exists (select 1 from credit_ledger c where c.ref = h.ref and c.kind in ('settle', 'refund'))
 on conflict do nothing
 returning id`,

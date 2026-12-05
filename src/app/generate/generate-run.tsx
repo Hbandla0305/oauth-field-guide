@@ -173,7 +173,9 @@ function LiveRun() {
           <>
             <h1 className="mt-3 text-3xl tracking-tight">You&rsquo;re out of credits</h1>
             <p className="mt-3 text-muted">{gate.message.replace(/^You're out of credits\.\s*/, "")}</p>
-            <p className="mt-2 text-muted">Coming soon: bring your own AI key and research for free.</p>
+            <p className="mt-2 text-muted">
+              Add your own AI provider on your <Link href="/account" className="underline">account page</Link> and research costs no credits.
+            </p>
             <Link href="/" className="btn mt-6">
               Browse existing guides
             </Link>

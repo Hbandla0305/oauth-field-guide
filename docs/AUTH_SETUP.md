@@ -21,8 +21,10 @@ This applies every file in `migrations/` in order: `0001_better_auth.sql` (table
 limits hold across serverless instances), `0003_credits.sql` (the credit ledger) and
 `0004_api_keys.sql` (saved API keys `user_api_key`, the per-user key test limit
 `user_api_key_attempt`, the `network_hash` column on `credit_ledger` for one sign-up grant per network
-per day, and `delete` on `user` for self-serve account deletion), plus the grants `app_runtime`
-needs. Every file is safe to re-run. Apply 0004 before deploying code that includes it: the sign-up
+per day, and `delete` on `user` for self-serve account deletion) and `0005_waitlist.sql` (the
+`waitlist` table behind the pricing page), plus the grants `app_runtime` needs. `0006` is pending: it
+ships with the security fixes now in progress (see `docs/SECURITY_REVIEW_2026-11.md`) and will be
+listed here once merged. Every file is safe to re-run. Apply 0004 before deploying code that includes it: the sign-up
 grant writes `network_hash`.
 Preview branches of the database need it too if previews should sign in.
 
@@ -100,7 +102,7 @@ Redeploy after adding them.
 
 ## 5. Check it
 
-1. Open `/signin`: both buttons show.
+1. Open `/signin`: the Google button, the GitHub button (if configured) and the email code form show.
 2. Continue with Google, approve, land back on the home page with your initial (or avatar) in the
    header. Open the menu, Sign out, and the header shows "Sign in" again.
 3. Same with GitHub. Whether the same email on both providers joins one account follows Better
@@ -109,11 +111,13 @@ Redeploy after adding them.
 
 ## Notes
 
-- Only social sign-in is enabled. No passwords are stored (`account.password` stays null).
+- Sign-in is Google, GitHub (when configured) or a one-time email code (Better Auth `emailOTP`).
+  No passwords are stored (`account.password` stays null).
 - Provider tokens in `account` are encrypted at rest (`encryptOAuthTokens`, keyed off
   `BETTER_AUTH_SECRET`) and only grant basic profile and email access anyway.
 - The CSP allows avatars from `lh3.googleusercontent.com` and `avatars.githubusercontent.com` only.
 - Credits: 5 on sign-up, once per account and once per network per day (`src/lib/credits.ts`).
-  Every AI action costs credits, or 0 on the user's own verified OpenAI or Groq key.
+  Every AI action costs credits, or 0 on the user's own verified OpenAI, Anthropic (Claude) or Groq
+  key. Gemini and OpenRouter keys can be saved but are not used to run anything yet.
 - Account deletion on `/account` deletes the `user` row; sessions, accounts, ledger rows and saved
   keys cascade. It needs migration 0004 (or a re-run of `npm run create-runtime-role`) for the grant.

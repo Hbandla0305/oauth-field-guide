@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # No secrets: every step below runs offline (no database, AI provider or network calls).
+    # The build needs no environment variables; server code reads them at request time.
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run index-guides
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - run: npm run lint
+      - name: Validate guides
+        run: npm run validate
+      - run: npm run check-version
+      - name: Credits ledger simulation (offline)
+        run: npm run credits-sim
+      - name: Key vault crypto checks (offline)
+        run: npm run key-vault-check
+      - name: Build
+        run: npm run build

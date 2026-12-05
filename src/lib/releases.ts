@@ -19,6 +19,19 @@ export type Release = {
 // Newest first.
 export const RELEASES: Release[] = [
   {
+    version: "1.2.0",
+    date: "2026-11-29",
+    title: "Claude and safer research",
+    summary: "You can now bring your own Claude key, and research, sign in and credits are safer and fairer.",
+    changes: [
+      { kind: "new", text: "You can now use your own Anthropic (Claude) key: Claude Opus 5.5 writes guides, drafts and review packs, Claude Haiku 5.5 does quick checks, and it all runs on your key for 0 credits." },
+      { kind: "improved", text: "Guides the research agent writes for new apps are now reviewed before they appear in the guides library." },
+      { kind: "improved", text: "Sign-in codes are now limited per email address to stop inbox flooding." },
+      { kind: "fixed", text: "If your saved AI provider key can't be read for a moment, you're no longer charged credits and are asked to try again." },
+      { kind: "fixed", text: "Credits held for an action that didn't finish are now returned automatically." },
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-11-29",
     title: "OAuth Pilot",

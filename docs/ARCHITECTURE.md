@@ -51,10 +51,23 @@ flowchart LR
 
 | Endpoint | Method | Used by | What it does | Auth / guard |
 |---|---|---|---|---|
-| `/` | GET | Browser | Search, filter and sort the library (popular first) | Public |
-| `/guides/[slug]` | GET | Browser | One guide: verdict, tabs, checklist, research trail. Library pages are static; live guides render on demand from Neon | Public |
-| `/generate?app=` | GET | Browser | Live research screen; streams the agent's progress | Auto-starts only from our own pages, otherwise asks for a click |
+| `/` | GET | Browser | Search, filter and sort the library (popular first), plus the pricing teaser | Public |
+| `/guides` | GET | Browser | Every provider in the library, ranked by how long approval really takes | Public |
+| `/guides/[slug]` | GET | Browser | One guide: verdict, sections, checklist, research trail. Library pages are static; live guides render on demand from Neon | Public |
+| `/how-it-works` | GET | Browser | How permissions set the wait, who does each step and how claims are sourced | Public |
+| `/agent` | GET | Browser | What the research agent reads, checks and drafts | Public |
+| `/pricing` | GET | Browser | Plans, credit packs, credit prices and the waitlist buttons (`src/app/pricing/config.ts`) | Public |
+| `/releases` | GET | Browser | Release notes from `src/lib/releases.ts` | Public |
+| `/account` | GET | Browser | Credits, saved AI provider keys, account deletion | Signed in (redirects to `/signin`) |
+| `/signin` | GET | Browser | Google, GitHub (when configured) and one-time email code sign-in | Public |
+| `/generate?app=` | GET | Browser | Live research screen; streams the agent's progress | Signed in with credits or an own key; auto-starts only from our own pages, otherwise asks for a click |
 | `/use` | GET | Browser | Setup guides for Claude, Claude Code, Cursor, VS Code and Slack, with prompts | Public |
+| `/privacy`, `/terms` | GET | Browser | Privacy policy and terms of use | Public |
+| `/api/auth/*` | GET, POST | Website | Better Auth: social sign-in, email code, sessions, sign-out | Better Auth rate limits (stored in `rateLimit`) |
+| `/api/credits` | GET | Website | The signed-in user's balance and which own-key providers can run | Session |
+| `/api/keys` | GET, POST | Website (`/account`) | List saved keys; save and test a new key (stored encrypted, AES-256-GCM) | Session; same-site only; per-user test limit |
+| `/api/keys/[provider]` | POST, DELETE | Website (`/account`) | Re-test or remove one saved key | Session; same-site only; per-user test limit |
+| `/api/waitlist` | GET, POST | Website (`/pricing`) | Plans the user joined; join a plan's waitlist | Session; plan ids checked against the pricing config |
 | `/api/generate` | POST | Website | Starts live research. Returns `{slug, cached}` for library hits, otherwise a Server-Sent Events stream of `run`, `stage`, `search`, `read`, `done` and `error` events. The run keeps going if the visitor leaves (`after()`) | Same-site JSON only; spend ledger; per-IP and daily caps |
 | `/api/generate?run=<id>` | GET | Website | Status, stage progress and slug of one run, so a reloaded page picks up where it was | Run id is an unguessable UUID; no personal data returned |
 | `/api/chat` | POST | Website | Answers questions, or performs a task (`draft`, `pack`) using one guide and optional product details. Streams text | Same-site JSON only; spend ledger; per-IP caps |
@@ -239,7 +252,7 @@ All numbers live in `src/lib/agent/config.ts`.
 
 | Guard | Value |
 |---|---|
-| Lifetime budget | $1.80 (under the $2 ceiling) |
+| House budget | Today a $1.80 lifetime cap on our own keys (`totalBudgetUsd`). Being replaced by a rolling 30-day house budget that only applies to anonymous use of our keys; see `docs/SECURITY_REVIEW_2026-11.md` |
 | Daily budget | $1.00 |
 | Reservation per research run | $0.20, settled to actual cost (≈ $0.02–0.03 in practice) |
 | Reservation per chat message or task | $0.02, settled to actual |
@@ -255,9 +268,9 @@ Reservations happen in one SQL statement under `pg_advisory_xact_lock`, so concu
 
 ## Security
 
-Summary of `docs/SECURITY_REVIEW.md` (independent review, all findings fixed):
+Summary of `docs/SECURITY_REVIEW.md` (historical review, all its findings fixed). The current review, with fixes in progress, is `docs/SECURITY_REVIEW_2026-11.md`.
 
-- **No secrets in the repo or git history.** Keys live in Vercel environment variables (`OPENAI_API_KEY`, `FIRECRAWL_API_KEY`, `DATABASE_URL`, `IP_HASH_SALT`, `SLACK_*`).
+- **No secrets in the repo or git history.** Keys live in Vercel environment variables (full list in `.env.example`). Keys people save on `/account` are encrypted with `KEY_VAULT_KEY` (AES-256-GCM, user id and provider as AAD).
 - **SSRF:** one network layer (`probes.ts`) for every fetch our code makes. https and port 443 only, no IP literals or credentials, manual redirects re-checked per hop, and an undici dispatcher that validates the exact address the socket connects to (`ipaddr.js` unicast only), which closes DNS rebinding. Live checks must stay on the provider's domain.
 - **Prompt injection:** models have no tools that act; web pages and check results are fenced as untrusted data; sources and "Tested" come from code; links are https-only at write and render time; Slack output is escaped; MCP output for agent-written guides carries an untrusted-data notice.
 - **Web:** CSP, `frame-ancestors 'none'`, nosniff, HSTS, strict referrer policy; same-site JSON required on paid endpoints.

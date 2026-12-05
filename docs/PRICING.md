@@ -11,8 +11,10 @@ Everything it shows comes from one config file, `src/app/pricing/config.ts`: `PL
 
 1. **Guides are free.** Every guide, on the website, in editors (MCP) and in Slack, with no account.
 2. **5 trial credits on sign-in** (email, Google or GitHub). Credits pay for AI actions on our keys.
-3. **Your own key is free.** With a working OpenAI or Groq key (Anthropic, Gemini and OpenRouter are
-   coming soon for running the agent), AI actions cost 0 credits once a test call passes.
+3. **Your own key is free.** With a working OpenAI, Anthropic (Claude) or Groq key, AI actions cost
+   0 credits once a test call passes. Claude Opus 5.5 writes guides, drafts and review packs and
+   Claude Haiku 5.5 does quick checks. Gemini and OpenRouter keys can be saved and tested but are not
+   used to run the agent yet.
 4. **Project pass** is the main product: **$19, one flat price per provider approval**, with our AI
    included. Valid for the provider's own review window, up to 180 days (docs/PROJECT_PASS.md).
 5. **Credit packs** are one-time top-ups with volume discounts. **Credits never expire.**
@@ -82,7 +84,7 @@ To read sign-ups: `select plan, count(*) from waitlist group by plan;` as the ow
 | Fits | a team shipping one integration | a few questions or drafts | heavy users with their own key | many approvals at once |
 | Risk for us | scope creep inside one pass | low | low | churn, cancel handling |
 
-**Owner note:** a lifetime plan on **our** AI keys is not offered. AI and Firecrawl costs continue
+**Owner note:** a lifetime plan on **our** AI provider is not offered. AI and Firecrawl costs continue
 for as long as someone uses the product, but a one-time payment stops. That's why Lifetime is
 defined as "your own API key only" and why the Project pass is limited to one provider, one app and
 the provider's review window.

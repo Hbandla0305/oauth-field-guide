@@ -3,13 +3,15 @@
 <p align="center"><strong>How long until your users can connect?</strong><br/>
 Setup and approval guides for getting your own OAuth app live with 110+ providers, with the evidence behind every claim, and an agent that researches any other app in about two minutes.</p>
 
-<p align="center"><sub>Formerly OAuth Pilot / OAuth Field Guide (repo: <code>oauth-field-guide</code>)</sub></p>
+<p align="center"><sub>Formerly OAuth Guide (repo: <code>oauth-field-guide</code>)</sub></p>
 
 <p align="center">
   <a href="https://oauthpilot.hrudvibandla.com"><strong>Live app</strong></a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
   <a href="docs/VERIFICATION.md">Verification log</a> ·
-  <a href="docs/SECURITY_REVIEW.md">Security review</a> ·
+  <a href="docs/SECURITY_REVIEW_2026-11.md">Security review</a> ·
+  <a href="https://oauthpilot.hrudvibandla.com/pricing">Pricing</a> ·
+  <a href="https://oauthpilot.hrudvibandla.com/releases">Release notes</a> ·
   <a href="https://oauthpilot.hrudvibandla.com/use">Use in AI assistants &amp; Slack</a>
 </p>
 
@@ -20,7 +22,8 @@ Setup and approval guides for getting your own OAuth app live with 110+ provider
 ## Contents
 
 - [The problem](#the-problem)
-- [What OAuth Pilot does](#what-oauth-guide-does)
+- [What OAuth Pilot does](#what-oauth-pilot-does)
+- [Accounts, credits and your own AI provider](#accounts-credits-and-your-own-ai-provider)
 - [Feature tour](#feature-tour)
 - [How the agent works](#how-the-agent-works)
 - [What the research found](#what-the-research-found)
@@ -52,6 +55,17 @@ The developer's real questions: *How hard is this? How long, including the waiti
 4. **Does the work it can.** The AI assistant drafts the privacy policy, scope justifications and demo script, builds a full review pack, and for Slack and GitHub opens the provider's console with your app pre-filled.
 5. **Covers any app.** Not in the library? An agent reads the provider's docs, tries the first setup steps logged out, decides whether to dig deeper, and saves a guide for everyone.
 6. **Works where you build.** The same guides are available as an MCP server in Claude, Claude Code, Cursor and VS Code, and as a Slack app.
+
+## Accounts, credits and your own AI provider
+
+Every guide is free to read with no account, on the website, in editors (MCP) and in Slack. AI actions need an account.
+
+- **Accounts:** sign in with Google or a one-time email code (GitHub sign-in is supported when configured). New accounts get **5 free credits**.
+- **Credit prices:** a question or a draft is 1 credit; a review pack or researching a new app is 3 credits. Credits never expire.
+- **Your own AI provider:** add a key on `/account` and AI actions cost 0 credits once a test call passes. **OpenAI, Anthropic (Claude) and Groq run today**: on a Claude key, Claude Opus 5.5 writes guides, drafts and review packs and Claude Haiku 5.5 does quick checks. Gemini and OpenRouter keys can be saved and tested but are not used to run anything yet. Keys are encrypted at rest (AES-256-GCM).
+- **Pricing and waitlist:** [/pricing](https://oauthpilot.hrudvibandla.com/pricing) lists the $19 Project pass (one provider approval) and credit packs ($5 for 50 up to $50 for 1,000). Checkout isn't open yet; signed-in users can join the waitlist for any of them. Details: [docs/PRICING.md](docs/PRICING.md).
+- **Release notes:** [/releases](https://oauthpilot.hrudvibandla.com/releases), from `src/lib/releases.ts`; see [docs/RELEASING.md](docs/RELEASING.md).
+- **MCP and Slack:** the same guides as an MCP server for Claude, Claude Code, Cursor and VS Code, and as a Slack app (`/oauth-guide`, @mentions). Setup on [/use](https://oauthpilot.hrudvibandla.com/use).
 
 ## Feature tour
 
@@ -135,7 +149,7 @@ A bounded pipeline with **one real decision point**. Our code picks every URL it
 
 Every stage is recorded and saved with the guide ("How this guide was made"). Full diagrams: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-**Limits:** live research 10/hour and 25/day per network, 40/day overall; chat 20/hour and 100/day per network; at most $0.20/day of spend per network (IPv6 counted per /64); $1.00/day and $1.80 lifetime spend caps, with $0.10 of each day kept for chat. **MCP tools:** `search_guides`, `get_guide` (any section), `generate_guide` (starts live research in the background; same limits). **Slack:** built and tested with Slack-signed requests; not yet installed in a public workspace (setup on [/use](https://oauthpilot.hrudvibandla.com/use#slack)).
+**Limits:** live research 10/hour and 25/day per network, 40/day overall; chat 20/hour and 100/day per network; at most $0.20/day of spend per network (IPv6 counted per /64); a $1.00/day spend cap on our keys, with $0.10 of each day kept for chat. Signed-in AI actions also cost credits, or run on the person's own AI provider for 0 credits. **MCP tools:** `search_guides`, `get_guide` (any section), `generate_guide` (starts live research in the background; same limits). **Slack:** built and tested with Slack-signed requests; not yet installed in a public workspace (setup on [/use](https://oauthpilot.hrudvibandla.com/use#slack)).
 
 ## What the research found
 
@@ -163,13 +177,14 @@ The research agents turned up things a typical setup checklist misses:
 
 Full details: [VERIFICATION.md](docs/VERIFICATION.md), [verification-desk.md](docs/verification-desk.md), [timing-audit.md](docs/timing-audit.md).
 
-**Cost, measured from the spend ledger:** **$0.014–0.025 per live guide** and **$0.0003–0.0016 per chat answer**, under a hard **$1.80** lifetime cap and a **$1.00** daily cap. Total spent building, testing and demoing so far: **$0.14**.
+**Cost, measured from the spend ledger:** **$0.014 to $0.025 per live guide** and **$0.0003 to $0.0016 per chat answer**, under a **$1.00** daily cap on our keys. Total spent building, testing and demoing so far: **$0.14**.
 
 ## Key decisions
 
 - **Two clocks, not one number.** The gap between "works in dev" and "any user can connect" is the surprise developers hit.
 - **"Tested" only from code.** The model can't award the strongest evidence label; only our own live checks can.
-- **A bounded agent with one real decision**, not an open-ended one: predictable cost (≈ $0.02) and time (≈ 2 min) within a $2 budget that hard-stops at $1.80.
+- **A bounded agent with one real decision**, not an open-ended one: predictable cost (≈ $0.02) and time (≈ 2 min) per guide.
+- **Credits for our AI, free on your own.** Signed-in actions are paid with credits on our AI provider, or cost nothing on the person's own key, so heavy use doesn't fall on our budget.
 - **Our code picks every URL; models only read and write.** This removes the main prompt-injection and SSRF paths.
 - **The agent acts through drafts and pre-filled consoles,** never with the user's credentials.
 - **Breadth from agents, trust from labels.** 110 guides, clearly labelled agent-researched, with a verified sample showing how accurate they are.
@@ -178,7 +193,9 @@ More in [ARCHITECTURE.md → Design decisions](docs/ARCHITECTURE.md#design-decis
 
 ## Run it locally
 
-**Requirements:** Node 20+, a Neon (or any Postgres) database. OpenAI and Firecrawl keys are only needed for live research and chat; the library works without them.
+**Stack:** Next.js 15 (App Router) on Vercel, Neon Postgres, Better Auth, OpenAI, Groq, Anthropic (own keys), Firecrawl and Resend.
+
+**Requirements:** Node 22 (CI uses 22; 20+ works), a Neon (or any Postgres) database. AI provider and Firecrawl keys are only needed for live research and chat; the library works without them. Every variable is listed, with a comment, in [`.env.example`](.env.example).
 
 ```bash
 git clone https://github.com/Hbandla0305/oauth-field-guide.git
@@ -186,19 +203,32 @@ cd oauth-field-guide
 npm install
 cp .env.example .env.local      # fill in the values below
 npm run db:setup                # creates the guides and runs tables
+npm run db:migrate-auth         # accounts, credits, saved keys, waitlist (migrations/)
 npm run dev                     # http://localhost:3000
 ```
 
 | Variable | Needed for |
 |---|---|
-| `APP_DATABASE_URL` | Production database login (`app_runtime`: read, insert, update on two tables only). Create with `npm run create-runtime-role` |
-| `DATABASE_URL` | Owner connection from the Neon integration; used by local scripts, and as the fallback |
-| `OPENAI_API_KEY` | Live research and chat (use a dedicated project with a budget) |
+| `APP_DATABASE_URL` | Production database login (`app_runtime`, least privilege). Create with `npm run create-runtime-role` |
+| `DATABASE_URL` | Owner connection from the Neon integration; used by local scripts and migrations, and as the fallback |
+| `BETTER_AUTH_SECRET` | Accounts. Signs session cookies; sign-in is off without it |
+| `BETTER_AUTH_URL` | Accounts. Public base URL for auth callbacks (defaults to the site URL) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in; see [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional GitHub sign-in |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | Email sign-in codes through Resend (`EMAIL_REPLY_TO` optional) |
+| `KEY_VAULT_KEY` | Encrypts saved AI provider keys (32 bytes, base64). Without it, adding your own key is unavailable |
+| `KEY_VAULT_KEY_PREVIOUS` | Optional. The previous vault key, used to decrypt while rotating |
+| `OPENAI_API_KEY` | Live research and chat on our keys (use a dedicated project with a budget) |
+| `GROQ_API_KEY` | Quick answers and cheap checks on our keys |
 | `FIRECRAWL_API_KEY` | Reading docs pages (falls back to OpenAI web search without it) |
+| `ANTHROPIC_API_KEY` | Only for `npm run claude-smoke`; the app uses people's own Claude keys |
 | `IP_HASH_SALT` | Rate limiting (required in production) |
+| `CRON_SECRET` | Bearer token for scheduled jobs, such as returning stale credit holds |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Overrides the public address |
 | `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` | Optional Slack app |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_*`, `GITHUB_CLIENT_*` | Optional sign-in; see [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) |
 | `GENERATION_ENABLED=false` | Kill switch for live research and chat |
+
+`NODE_ENV` and `VERCEL_ENV` are set by Next.js and Vercel.
 
 **Useful scripts**
 
@@ -211,13 +241,22 @@ npm run dev                     # http://localhost:3000
 | `npm run try-attempts -- <authorize> <token> <console>` | Run the logged-out setup checks against a provider |
 | `npm run slack-test -- <url> "<text>"` | Send Slack-signed test requests |
 | `npm run create-runtime-role` | Create a least-privilege database role for the app |
+| `npm run typecheck` | Index the guides, then type-check with `tsc` |
+| `npm run check-version` | Check `package.json` matches the newest release note |
+| `npm run credits-sim` | Offline check of the credit ledger rules (no database) |
+| `npm run key-vault-check` | Offline check of the key vault crypto and routing (no network) |
+| `npm run ssrf-test` | Check the fetch layer refuses private and non-https targets (needs DNS) |
+| `npm run claude-smoke` | One tiny call to each Claude model (needs `ANTHROPIC_API_KEY`) |
+| `npm run db-security-check` | Read-only check of database roles, grants and TLS |
+
+**CI:** every PR and push to `main` runs typecheck, lint, guide validation, the version check, the offline credit and key vault checks, and a build ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). No secrets are used.
 
 **Deploy:** push to `main` and Vercel builds automatically; every PR gets a preview link.
 
 ## Limitations and next steps
 
 - **Human verification is the open gap.** All 110 guides are agent-researched. Hands-on checks of GitHub and Google and desk reviews ([`docs/human-review/`](docs/human-review/)) are in progress; a guide is only marked "Checked by a person" after a person fills in its review sheet.
-- **Live guides are listed immediately.** They're labelled "Written live by an agent, not reviewed by a person". A review queue before listing would be the next step at scale.
+- **Agent-written guides for new apps** are labelled "Written live by an agent, not reviewed by a person". A review step before they appear in the library ships in 1.2.0.
 - **The timeline audit covered the 25 most popular guides.** The rest use the same evidence rules but haven't had a second timing pass.
 - **Provider rules change.** Next: a scheduled re-check that re-runs the agent on each guide, diffs the result and flags what changed.
 - **Shared rate limits on MCP and Slack.** Limits are per network or workspace, so many Claude users share Anthropic's network; per-user keys would fix this at scale.
@@ -226,4 +265,4 @@ npm run dev                     # http://localhost:3000
 
 ---
 
-<p align="center">Built by <a href="https://hrudvibandla.com">Hrudvi Bandla</a>. Next.js 15 · Vercel · Neon · OpenAI · Firecrawl.</p>
+<p align="center">Built by <a href="https://hrudvibandla.com">Hrudvi Bandla</a>. Next.js 15 · Vercel · Neon · Better Auth · OpenAI · Groq · Anthropic · Firecrawl · Resend.</p>

@@ -246,7 +246,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          The assistant and the research agent run on AI models from OpenAI and Groq. Quick answers go to Groq first; drafts and review packs go to OpenAI first; either can fall back to the other if the first fails. Only what you send in the
+          The assistant and the research agent run on AI models from OpenAI and Groq, or on Anthropic (Claude) when you add your own Claude key. Quick answers go to Groq first; drafts and review packs go to OpenAI first; either can fall back to the other if the first fails. Only what you send in the
           assistant, plus public guide text, is included. Your account details are not.
         </p>
         <p>

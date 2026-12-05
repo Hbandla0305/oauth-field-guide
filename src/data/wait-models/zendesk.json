@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "slug": "zendesk",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "single-account",
+      "label": "Local client on one Zendesk account",
+      "scopes": [
+        "read",
+        "write",
+        "tickets:read"
+      ]
+    },
+    {
+      "id": "global",
+      "label": "Global OAuth client for any customer (Marketplace integration)",
+      "scopes": [
+        "tickets:read",
+        "tickets:write",
+        "users:read",
+        "hc:read"
+      ]
+    }
+  ],
+  "defaultTier": "global",
+  "parts": [
+    {
+      "id": "create-client",
+      "kind": "hands-on",
+      "label": "Start a trial and create a local OAuth client",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "z1"
+        ],
+        "note": "No review for a local client."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "sponsored-account",
+      "kind": "partner-approval",
+      "label": "Request a sponsored d3v- developer account",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 24,
+        "typical": 120,
+        "max": 504
+      },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": [
+        "global"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "z4"
+        ],
+        "note": "Zendesk says it will tell you when the account becomes sponsored; no timeline published."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "register-org",
+      "kind": "hands-on",
+      "label": "Register your organization in the Marketplace portal",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 4
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [],
+      "tiers": [
+        "global"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "z5"
+        ],
+        "note": "No approval step described."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "rebuild-client",
+      "kind": "artifacts",
+      "label": "Recreate the client with a zdg- identifier in the d3v- account, finish app and listing assets",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 8,
+        "typical": 24,
+        "max": 120
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 12,
+        "max": 40
+      },
+      "after": [
+        "sponsored-account",
+        "register-org"
+      ],
+      "tiers": [
+        "global"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "z1"
+        ],
+        "note": "Requirements sourced; effort is our estimate."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "global-client-review",
+      "kind": "review-queue",
+      "label": "Zendesk reviews the global OAuth client request and sets allowed scopes",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 24,
+        "typical": 168,
+        "max": 672
+      },
+      "handsOnHours": null,
+      "after": [
+        "rebuild-client"
+      ],
+      "tiers": [
+        "global"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "z1"
+        ],
+        "note": "No timeline published; a Zendesk advocate said it varies with pending volume."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "marketplace-review",
+      "kind": "review-queue",
+      "label": "Marketplace review of the integration listing",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 336,
+        "max": 504
+      },
+      "handsOnHours": null,
+      "after": [
+        "global-client-review"
+      ],
+      "tiers": [
+        "global"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "z2",
+          "z3"
+        ],
+        "note": "1 to 3 weeks for new submissions. Required for multi-customer integrations since August 2025."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "marketplace-changes",
+      "kind": "change-rounds",
+      "label": "Submission rejected and resubmitted",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 240,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 2,
+        "typical": 6,
+        "max": 16
+      },
+      "after": [
+        "marketplace-review"
+      ],
+      "tiers": [
+        "global"
+      ],
+      "probability": 0.4,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "z2"
+        ],
+        "note": "Updates take 1 to 2 weeks per Zendesk; rejection frequency is our guess."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "z1",
+      "title": "Zendesk: set up a global OAuth client",
+      "url": "https://developer.zendesk.com/documentation/marketplace/building-a-marketplace-app/set-up-a-global-oauth-client/"
+    },
+    {
+      "id": "z2",
+      "title": "Zendesk: submit your app (review turnaround)",
+      "url": "https://developer.zendesk.com/documentation/marketplace/publishing-to-the-marketplace/submit-your-app/"
+    },
+    {
+      "id": "z3",
+      "title": "Zendesk: enhanced security guidelines for third-party apps",
+      "url": "https://support.zendesk.com/hc/en-us/articles/9590471542170-Developer-update-Enhanced-security-guidelines-for-third-party-apps-integrations-and-bots"
+    },
+    {
+      "id": "z4",
+      "title": "Zendesk: getting a trial or sponsored account for development",
+      "url": "https://developer.zendesk.com/documentation/apps/publish-your-app-or-theme/sponsored_account"
+    },
+    {
+      "id": "z5",
+      "title": "Zendesk: register your organization",
+      "url": "https://developer.zendesk.com/documentation/marketplace/publishing-to-the-marketplace/register-your-organization/"
+    }
+  ],
+  "notes": "Using a customer's API token or their own OAuth client is banned for third parties, so there is no self-serve shortcut. Sponsored account and global client approvals have no published SLA."
+}

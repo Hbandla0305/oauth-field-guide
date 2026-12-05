@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "slug": "salesforce",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "identity",
+      "label": "Identity only",
+      "scopes": [
+        "openid",
+        "profile",
+        "email"
+      ]
+    },
+    {
+      "id": "core",
+      "label": "Core data access via unlisted managed package",
+      "scopes": [
+        "api",
+        "refresh_token",
+        "offline_access"
+      ]
+    },
+    {
+      "id": "appexchange",
+      "label": "Core data access listed on AppExchange",
+      "scopes": [
+        "api",
+        "refresh_token",
+        "offline_access"
+      ]
+    }
+  ],
+  "defaultTier": "core",
+  "parts": [
+    {
+      "id": "create-eca",
+      "kind": "hands-on",
+      "label": "Developer Edition org and a local External Client App",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "sf1"
+        ],
+        "note": "No review for your own org."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "package-app",
+      "kind": "hands-on",
+      "label": "Dev Hub, namespace, 2GP managed package with the External Client App, promote a version",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 8,
+        "typical": 24,
+        "max": 72
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 8,
+        "max": 20
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "sf1",
+          "sf2"
+        ],
+        "note": "Since September 2025 uninstalled connected apps are blocked for most users, so the app must be installed. Effort is our estimate."
+      },
+      "observedOn": "2025-10"
+    },
+    {
+      "id": "customer-install",
+      "kind": "partner-approval",
+      "label": "Customer admin installs the package (or grants Approve Uninstalled Connected Apps)",
+      "clock": "prod",
+      "who": "third-party",
+      "hours": {
+        "min": 1,
+        "typical": 24,
+        "max": 168
+      },
+      "handsOnHours": null,
+      "after": [
+        "package-app"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "sf1",
+          "sf2"
+        ],
+        "note": "Per customer; no SLA."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "security-artifacts",
+      "kind": "artifacts",
+      "label": "Security review submission: code scans, external endpoint scan reports, test credentials, partner listing",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 72,
+        "typical": 168,
+        "max": 504
+      },
+      "handsOnHours": {
+        "min": 16,
+        "typical": 40,
+        "max": 100
+      },
+      "after": [
+        "package-app"
+      ],
+      "tiers": [
+        "appexchange"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "sf3"
+        ],
+        "note": "Our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "intake",
+      "kind": "review-queue",
+      "label": "Security review intake checks",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 24,
+        "typical": 168,
+        "max": 336
+      },
+      "handsOnHours": null,
+      "after": [
+        "security-artifacts"
+      ],
+      "tiers": [
+        "appexchange"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "sf4"
+        ],
+        "note": "About 1 to 2 weeks."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "security-test",
+      "kind": "security-assessment",
+      "label": "Salesforce product security test",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 504,
+        "typical": 588,
+        "max": 672
+      },
+      "handsOnHours": null,
+      "after": [
+        "intake"
+      ],
+      "tiers": [
+        "appexchange"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "sf3",
+          "sf4"
+        ],
+        "note": "About 3 to 4 weeks; whole review about 4 to 6 weeks."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "security-retest",
+      "kind": "change-rounds",
+      "label": "Fail, fix and retest",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 336,
+        "typical": 420,
+        "max": 504
+      },
+      "handsOnHours": {
+        "min": 16,
+        "typical": 40,
+        "max": 100
+      },
+      "after": [
+        "security-test"
+      ],
+      "tiers": [
+        "appexchange"
+      ],
+      "probability": 0.5,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "sf4"
+        ],
+        "note": "Retest takes about 2 to 3 weeks per Salesforce; the probability is our guess. Re-review fees apply."
+      },
+      "observedOn": "2026-12"
+    }
+  ],
+  "sources": [
+    {
+      "id": "sf1",
+      "title": "Paragon: Salesforce connected app changes",
+      "url": "https://www.useparagon.com/blog/salesforce-connected-app-changes"
+    },
+    {
+      "id": "sf2",
+      "title": "Salesforce Ben: Salesforce hardens connected apps security",
+      "url": "https://www.salesforceben.com/salesforce-hardens-connected-apps-security-amid-social-engineering-attacks/"
+    },
+    {
+      "id": "sf3",
+      "title": "Salesforce: how the AppExchange security review works",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.packagingGuide.meta/packageGuide/security_review_how_it_works.htm"
+    },
+    {
+      "id": "sf4",
+      "title": "Salesforce: AppExchange security review stages",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.packagingGuide.meta/packageGuide/security_review_stages.htm"
+    }
+  ],
+  "notes": "Security review fees apply for paid listings. Customer admin install is per customer and outside your control; the model counts one typical first customer."
+}

@@ -1,0 +1,389 @@
+{
+  "version": 1,
+  "slug": "google",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "basic",
+      "label": "Sign-in only",
+      "scopes": [
+        "openid",
+        "email",
+        "profile"
+      ]
+    },
+    {
+      "id": "nonsensitive",
+      "label": "Non-sensitive API scopes (per-file Drive)",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/gmail.labels"
+      ]
+    },
+    {
+      "id": "sensitive",
+      "label": "Sensitive scopes (send mail, calendar)",
+      "scopes": [
+        "https://www.googleapis.com/auth/gmail.send",
+        "https://www.googleapis.com/auth/calendar.events"
+      ]
+    },
+    {
+      "id": "restricted",
+      "label": "Restricted scopes (read or modify mail, full Drive)",
+      "scopes": [
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://www.googleapis.com/auth/drive"
+      ]
+    }
+  ],
+  "defaultTier": "restricted",
+  "parts": [
+    {
+      "id": "create-client",
+      "kind": "hands-on",
+      "label": "Create Cloud project, enable APIs, configure consent screen in Testing, create OAuth client",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "g3"
+        ],
+        "note": "Self-serve with no review in Testing mode for up to 100 test users."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "publish-app",
+      "kind": "hands-on",
+      "label": "Switch the app to In production",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "after": [],
+      "tiers": [
+        "basic",
+        "nonsensitive"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "g1"
+        ],
+        "note": "Non-sensitive scopes need no scope review; brand verification is optional unless you show a logo."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "prep-artifacts",
+      "kind": "artifacts",
+      "label": "Publish home page and privacy policy, verify domain in Search Console, record demo video, write scope justifications",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 4,
+        "typical": 24,
+        "max": 120
+      },
+      "handsOnHours": {
+        "min": 3,
+        "typical": 8,
+        "max": 20
+      },
+      "after": [],
+      "tiers": [
+        "sensitive",
+        "restricted"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "g2",
+          "g3"
+        ],
+        "note": "Artifact list is sourced. Duration is our estimate; DNS verification and a usable demo video are the slow bits."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "brand-verification",
+      "kind": "verification",
+      "label": "Brand verification of app name, logo and domains",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 0.1,
+        "typical": 48,
+        "max": 120
+      },
+      "handsOnHours": null,
+      "after": [
+        "prep-artifacts"
+      ],
+      "tiers": [
+        "sensitive",
+        "restricted"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "g1",
+          "g3"
+        ],
+        "note": "FAQ: 2 to 3 business days. The restricted scope page says the automated check usually finishes in minutes when branding has not changed."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "sensitive-review",
+      "kind": "review-queue",
+      "label": "Google Trust and Safety reviews sensitive scope access",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 336,
+        "max": 1008
+      },
+      "handsOnHours": null,
+      "after": [
+        "brand-verification"
+      ],
+      "tiers": [
+        "sensitive"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "g1",
+          "g2",
+          "g6",
+          "g7"
+        ],
+        "note": "Google states 10 business days, not guaranteed. Max widened to 6 weeks because 2026 forum threads report reviews sitting 7 weeks to 2.5 months."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "sensitive-changes",
+      "kind": "change-rounds",
+      "label": "Reviewer asks for changes (demo video, privacy policy wording, scope justification)",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 240,
+        "max": 720
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 3,
+        "max": 8
+      },
+      "after": [
+        "sensitive-review"
+      ],
+      "tiers": [
+        "sensitive"
+      ],
+      "probability": 0.5,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "g1"
+        ],
+        "note": "Google says times vary with developer responsiveness. Probability and round length are our estimate; no published rejection rate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "restricted-review",
+      "kind": "review-queue",
+      "label": "Google reviews restricted scope use and asks you to start the security assessment",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 336,
+        "max": 1008
+      },
+      "handsOnHours": null,
+      "after": [
+        "brand-verification"
+      ],
+      "tiers": [
+        "restricted"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "g1",
+          "g3"
+        ],
+        "note": "Google gives 6 weeks for the whole restricted process and says the team reaches out when it is time for the assessment, with no separate timeline. We split the 6 weeks across review, assessment and final approval."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "casa-assessment",
+      "kind": "security-assessment",
+      "label": "CASA security assessment by an authorized lab (scan, questionnaire, fix findings, letter of validation)",
+      "clock": "prod",
+      "who": "third-party",
+      "hours": {
+        "min": 168,
+        "typical": 504,
+        "max": 1344
+      },
+      "handsOnHours": {
+        "min": 8,
+        "typical": 24,
+        "max": 80
+      },
+      "after": [
+        "restricted-review"
+      ],
+      "tiers": [
+        "restricted"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "unverified",
+        "sourceIds": [
+          "g4",
+          "g5"
+        ],
+        "note": "ADA states no duration. A vendor comparison quotes 1 to 8 weeks for Tier 2 depending on the lab, with prices from about 540 to 1,500 USD. Recertified every 12 months."
+      },
+      "observedOn": "2024"
+    },
+    {
+      "id": "restricted-approval",
+      "kind": "review-queue",
+      "label": "Google reviews the assessment result and approves restricted scopes",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 24,
+        "typical": 120,
+        "max": 504
+      },
+      "handsOnHours": null,
+      "after": [
+        "casa-assessment"
+      ],
+      "tiers": [
+        "restricted"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "g1",
+          "g3"
+        ],
+        "note": "Remainder of Google's 6 week estimate after the assessment; not separately published."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "restricted-changes",
+      "kind": "change-rounds",
+      "label": "Reviewer asks for changes (demo video, privacy policy wording, scope justification)",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 240,
+        "max": 720
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 3,
+        "max": 8
+      },
+      "after": [
+        "restricted-approval"
+      ],
+      "tiers": [
+        "restricted"
+      ],
+      "probability": 0.5,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "g1"
+        ],
+        "note": "Google says times vary with developer responsiveness. Probability and round length are our estimate; no published rejection rate."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "g1",
+      "title": "Google Cloud: OAuth verification FAQ (expected completion times)",
+      "url": "https://support.google.com/cloud/answer/13463817"
+    },
+    {
+      "id": "g2",
+      "title": "Google Identity: sensitive scope verification",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification"
+    },
+    {
+      "id": "g3",
+      "title": "Google Identity: restricted scope verification",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification"
+    },
+    {
+      "id": "g4",
+      "title": "App Defense Alliance: CASA assurance levels",
+      "url": "https://appdefensealliance.dev/casa/casa-tiering"
+    },
+    {
+      "id": "g5",
+      "title": "Switch Labs: CASA Tier 2 and Tier 3 providers, pricing and turnaround",
+      "url": "https://www.switchlabs.dev/post/casa-tier-2-tier-3-security-review-providers-pricing-and-the-cheapest-option"
+    },
+    {
+      "id": "g6",
+      "title": "Google Developer forum: gmail.send verification under review since early September 2026",
+      "url": "https://discuss.google.dev/t/oauth-verification-gmail-send-under-review-since-early-september-2026-no-trust-safety-email-received-and-a-question-about-adding-a-scope/409025"
+    },
+    {
+      "id": "g7",
+      "title": "Google Developer forum: sensitive scope verification under review for 8 weeks",
+      "url": "https://discuss.google.dev/t/oauth-data-access-verification-stuck-under-review-for-8-weeks-sensitive-scope-only-spreadsheets-no-trust-safety-contact/375352"
+    }
+  ],
+  "notes": "Restricted scopes need a CASA reassessment every 12 months, which this model does not count. Google's own estimates are explicitly not guaranteed and 2026 forum reports show long silent queues."
+}

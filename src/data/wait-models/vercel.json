@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "slug": "vercel",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "identity",
+      "label": "Sign in with Vercel (identity only)",
+      "scopes": [
+        "openid",
+        "email",
+        "profile",
+        "offline_access"
+      ]
+    },
+    {
+      "id": "integration-read",
+      "label": "Connectable integration, read scopes",
+      "scopes": [
+        "project (Read)",
+        "deployment (Read)",
+        "team (Read)"
+      ]
+    },
+    {
+      "id": "integration-write",
+      "label": "Connectable integration, write scopes",
+      "scopes": [
+        "project (Read/Write)",
+        "deployment (Read/Write)",
+        "global-project-env-vars"
+      ]
+    },
+    {
+      "id": "siwv-api",
+      "label": "Sign in with Vercel API permissions (private beta)",
+      "scopes": [
+        "Projects (Read Only)",
+        "Deployments (Read and Write)"
+      ]
+    }
+  ],
+  "defaultTier": "integration-read",
+  "parts": [
+    {
+      "id": "listing-assets",
+      "kind": "artifacts",
+      "label": "Logo, 1 to 8 gallery images at 1920x1080, EULA and privacy policy URLs",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 3,
+        "max": 24
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 2,
+        "max": 6
+      },
+      "after": [],
+      "tiers": [
+        "integration-read",
+        "integration-write"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "v1",
+          "v2"
+        ],
+        "note": "Required to create even a test integration. Effort is our estimate."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "create-integration",
+      "kind": "hands-on",
+      "label": "Fill the Create Integration form, set scopes and redirect URL, accept terms",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [
+        "listing-assets"
+      ],
+      "tiers": [
+        "integration-read",
+        "integration-write"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "v1",
+          "v2"
+        ],
+        "note": null
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "create-siwv",
+      "kind": "hands-on",
+      "label": "Create a Sign in with Vercel app",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": [
+        "identity",
+        "siwv-api"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "v3"
+        ],
+        "note": "Our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "share-link",
+      "kind": "hands-on",
+      "label": "Share the install URL",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "v1"
+        ],
+        "note": "Connectable account integrations get the Community badge and are available for external users to install."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "light-approval",
+      "kind": "review-queue",
+      "label": "Possible Vercel check before the integration is shareable",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 1,
+        "typical": 24,
+        "max": 168
+      },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": [
+        "integration-read",
+        "integration-write"
+      ],
+      "probability": 0.2,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "v1"
+        ],
+        "note": "The overview says 'once your integration is approved' while the details say it is available after creation. We could not confirm a review."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "beta-access",
+      "kind": "partner-approval",
+      "label": "Get into the private beta for API permissions",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 720,
+        "max": 2160
+      },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": [
+        "siwv-api"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "v3"
+        ],
+        "note": "Private beta with no published process or timeline."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "v1",
+      "title": "Vercel: create an integration",
+      "url": "https://vercel.com/docs/integrations/create-integration"
+    },
+    {
+      "id": "v2",
+      "title": "Vercel: requirements for listing an integration",
+      "url": "https://vercel.com/docs/integrations/create-integration/submit-integration"
+    },
+    {
+      "id": "v3",
+      "title": "Vercel: Sign in with Vercel scopes and permissions",
+      "url": "https://vercel.com/docs/sign-in-with-vercel/scopes-and-permissions"
+    }
+  ],
+  "notes": "Marketplace listing is optional and needs 500 active installs plus a manual review by email, not modelled."
+}

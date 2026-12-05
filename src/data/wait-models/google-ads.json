@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "slug": "google-ads",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "explorer",
+      "label": "Explorer access (2,880 production ops a day)",
+      "scopes": [
+        "https://www.googleapis.com/auth/adwords"
+      ]
+    },
+    {
+      "id": "basic",
+      "label": "Basic access (15,000 ops a day)",
+      "scopes": [
+        "https://www.googleapis.com/auth/adwords"
+      ]
+    },
+    {
+      "id": "standard",
+      "label": "Standard access (unlimited ops)",
+      "scopes": [
+        "https://www.googleapis.com/auth/adwords"
+      ]
+    }
+  ],
+  "defaultTier": "basic",
+  "parts": [
+    {
+      "id": "create-client",
+      "kind": "hands-on",
+      "label": "Create Cloud project, enable Google Ads API (Test access is automatic), OAuth client, test accounts",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 1.5,
+        "max": 3
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 1.5,
+        "max": 3
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "a1"
+        ],
+        "note": "Test access is granted when the API is enabled. Effort is our estimate."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "prep-artifacts",
+      "kind": "artifacts",
+      "label": "Home page, privacy policy, domain verification, demo video and scope justification for the adwords scope",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 4,
+        "typical": 24,
+        "max": 120
+      },
+      "handsOnHours": {
+        "min": 3,
+        "typical": 8,
+        "max": 20
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "g2",
+          "a3"
+        ],
+        "note": "Google Ads docs tell you to complete OAuth app verification before production. Duration is our estimate."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "brand-verification",
+      "kind": "verification",
+      "label": "Brand verification (External, In production app)",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 0.1,
+        "typical": 1,
+        "max": 72
+      },
+      "handsOnHours": null,
+      "after": [
+        "prep-artifacts"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "a2",
+          "g1"
+        ],
+        "note": "Google Ads docs: a few minutes. Cloud FAQ allows 2 to 3 business days when manual review is needed."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "explorer-apply",
+      "kind": "review-queue",
+      "label": "Apply for Explorer access",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 0.1,
+        "typical": 1,
+        "max": 72
+      },
+      "handsOnHours": null,
+      "after": [
+        "brand-verification"
+      ],
+      "tiers": [
+        "explorer"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "a1"
+        ],
+        "note": "Automated review and approval in most cases."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "oauth-verification",
+      "kind": "review-queue",
+      "label": "Google OAuth verification of the adwords scope",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 336,
+        "max": 1176
+      },
+      "handsOnHours": null,
+      "after": [
+        "brand-verification"
+      ],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "g1",
+          "a3",
+          "a4",
+          "a5"
+        ],
+        "note": "Treated as sensitive scope review (10 business days). Google Ads docs label the scope restricted; if reviewed as restricted the FAQ figure is 6 weeks, so max is widened. 2026 forum threads report 7 weeks and longer."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "sensitive-changes",
+      "kind": "change-rounds",
+      "label": "Reviewer asks for changes (demo video, privacy policy wording, scope justification)",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 240,
+        "max": 720
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 3,
+        "max": 8
+      },
+      "after": [
+        "oauth-verification"
+      ],
+      "tiers": null,
+      "probability": 0.5,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "g1"
+        ],
+        "note": "Google says times vary with developer responsiveness. Probability and round length are our estimate; no published rejection rate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "basic-apply",
+      "kind": "review-queue",
+      "label": "Apply for Basic access after brand verification",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 0.1,
+        "typical": 24,
+        "max": 168
+      },
+      "handsOnHours": null,
+      "after": [
+        "brand-verification"
+      ],
+      "tiers": [
+        "basic",
+        "standard"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "a1"
+        ],
+        "note": "Brand verification is a prerequisite; the page states no review time for Basic."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "standard-audit",
+      "kind": "review-queue",
+      "label": "Manual Standard access audit",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 336,
+        "max": 672
+      },
+      "handsOnHours": null,
+      "after": [
+        "basic-apply"
+      ],
+      "tiers": [
+        "standard"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "a1"
+        ],
+        "note": "Google states 10 business days."
+      },
+      "observedOn": "2026-12"
+    }
+  ],
+  "sources": [
+    {
+      "id": "g1",
+      "title": "Google Cloud: OAuth verification FAQ (expected completion times)",
+      "url": "https://support.google.com/cloud/answer/13463817"
+    },
+    {
+      "id": "g2",
+      "title": "Google Identity: sensitive scope verification",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification"
+    },
+    {
+      "id": "a1",
+      "title": "Google Ads API: access levels",
+      "url": "https://developers.google.com/google-ads/api/docs/api-policy/access-levels"
+    },
+    {
+      "id": "a2",
+      "title": "Google Ads API: brand verification",
+      "url": "https://developers.google.com/google-ads/api/docs/api-policy/brand-verification"
+    },
+    {
+      "id": "a3",
+      "title": "Google Ads API: secure credentials (scope called restricted)",
+      "url": "https://developers.google.com/google-ads/api/docs/productionize/secure-credentials"
+    },
+    {
+      "id": "a4",
+      "title": "Google Developer forum: verification stuck under review, sensitive scope adwords",
+      "url": "https://discuss.google.dev/t/oauth-data-access-verification-stuck-under-review-since-april-no-trust-safety-email-ever-received-sensitive-scope-adwords/371776"
+    },
+    {
+      "id": "a5",
+      "title": "Google Developer forum: under review 7 weeks, analytics.readonly and adwords",
+      "url": "https://discuss.google.dev/t/oauth-verification-under-review-for-7-weeks-with-no-trust-safety-email-sensitive-scopes-analytics-readonly-adwords/402693"
+    }
+  ],
+  "notes": "Since the 2026 developer token sunset, access levels belong to the Cloud project. Whether the adwords scope is reviewed as sensitive or restricted is unclear in Google's docs; restricted would add the 6 week path and possibly CASA."
+}

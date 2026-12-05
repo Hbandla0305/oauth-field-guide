@@ -44,5 +44,7 @@ jobs:
         run: npm run credits-sim
       - name: Key vault crypto checks (offline)
         run: npm run key-vault-check
+      - name: Agent harness tool checks (offline)
+        run: npm run harness-tools-check
       - name: Build
         run: npm run build

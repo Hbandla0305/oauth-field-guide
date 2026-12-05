@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "slug": "atlassian",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "shared",
+      "label": "Shared 3LO app (users see a not reviewed warning)",
+      "scopes": [
+        "offline_access",
+        "read:jira-work",
+        "write:jira-work",
+        "read:confluence-content.all",
+        "search:confluence"
+      ]
+    },
+    {
+      "id": "approved",
+      "label": "Approved by Atlassian (no warning)",
+      "scopes": [
+        "offline_access",
+        "read:jira-work",
+        "write:jira-work",
+        "read:confluence-content.all",
+        "search:confluence"
+      ]
+    }
+  ],
+  "defaultTier": "shared",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the 3LO app in the developer console, add APIs, scopes and callback URL",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "t1"
+        ],
+        "note": "Private by default; only you can use it."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "enable-sharing",
+      "kind": "hands-on",
+      "label": "Turn on sharing under Distribution",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "t1",
+          "t4"
+        ],
+        "note": "Sharing needs no review; unapproved apps show a warning. 3LO apps can have an informational listing without review."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "approval-artifacts",
+      "kind": "artifacts",
+      "label": "Submit the integration with test instance credentials and listing details",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 4,
+        "typical": 16,
+        "max": 72
+      },
+      "handsOnHours": {
+        "min": 2,
+        "typical": 4,
+        "max": 10
+      },
+      "after": [
+        "enable-sharing"
+      ],
+      "tiers": [
+        "approved"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "t1",
+          "t3"
+        ],
+        "note": "Reviewers need a test instance; effort is our estimate."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "approval-review",
+      "kind": "review-queue",
+      "label": "Atlassian Marketplace team reviews the integration",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 403,
+        "max": 1008
+      },
+      "handsOnHours": null,
+      "after": [
+        "approval-artifacts"
+      ],
+      "tiers": [
+        "approved"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "t2",
+          "t5",
+          "t6"
+        ],
+        "note": "Guidelines: 10 to 15 business days, varying with volume. Max widened for community reports of month-plus 3LO backlogs."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "approval-changes",
+      "kind": "change-rounds",
+      "label": "Reviewer asks for changes",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 168,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "approval-review"
+      ],
+      "tiers": [
+        "approved"
+      ],
+      "probability": 0.3,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "t2"
+        ],
+        "note": "Not published."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "t1",
+      "title": "Atlassian: managing OAuth 2.0 apps (sharing and approval)",
+      "url": "https://developer.atlassian.com/cloud/oauth/getting-started/managing-oauth-apps/"
+    },
+    {
+      "id": "t2",
+      "title": "Atlassian Marketplace: app approval guidelines",
+      "url": "https://developer.atlassian.com/platform/marketplace/app-approval-guidelines/"
+    },
+    {
+      "id": "t3",
+      "title": "Atlassian Marketplace: listing a third-party integration",
+      "url": "https://developer.atlassian.com/platform/marketplace/knowledge-base/listing-a-third-party-integration-on-the-atlassian-marketplace/"
+    },
+    {
+      "id": "t4",
+      "title": "Atlassian blog: guidance for third-party apps",
+      "url": "https://www.atlassian.com/blog/developer/building-secure-and-scalable-integrations-our-guidance-for-third-party-apps"
+    },
+    {
+      "id": "t5",
+      "title": "Atlassian Developer Community: how long does it take to get 3LO approval",
+      "url": "https://community.developer.atlassian.com/t/how-long-does-it-take-to-get-3lo-approval/32415?page=3"
+    },
+    {
+      "id": "t6",
+      "title": "WorkOS: what shipping an OAuth app on Slack, Microsoft and Atlassian takes",
+      "url": "https://workos.com/blog/oauth-app-approval-slack-microsoft-atlassian"
+    }
+  ],
+  "notes": "Any Atlassian user can authorize a shared app the same day. Separately, the default 65,000 point hourly rate limit pool is shared across all your tenants; a per-tenant pool needs another Atlassian review with no published SLA."
+}

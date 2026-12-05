@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "slug": "github",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "app-account",
+      "label": "GitHub App, account permissions only",
+      "scopes": [
+        "Email addresses: read",
+        "Profile: read"
+      ]
+    },
+    {
+      "id": "app-repo",
+      "label": "GitHub App installed on repositories",
+      "scopes": [
+        "Contents: read",
+        "Issues: read and write",
+        "Pull requests: read and write",
+        "Metadata: read"
+      ]
+    },
+    {
+      "id": "oauth-repo",
+      "label": "OAuth App with repo and org scopes",
+      "scopes": [
+        "repo",
+        "read:org",
+        "workflow"
+      ]
+    }
+  ],
+  "defaultTier": "app-repo",
+  "parts": [
+    {
+      "id": "register-app",
+      "kind": "hands-on",
+      "label": "Register the GitHub App (or OAuth App), generate a secret, run a first token exchange",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "gh1"
+        ],
+        "note": "Single form, no review."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "make-public",
+      "kind": "hands-on",
+      "label": "Make the app public so any account can install it",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "gh1",
+          "gh4"
+        ],
+        "note": "No GitHub review; Marketplace listing is optional."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "org-owner-approval",
+      "kind": "partner-approval",
+      "label": "An organization owner installs the app or approves the OAuth App",
+      "clock": "prod",
+      "who": "third-party",
+      "hours": {
+        "min": 0.1,
+        "typical": 24,
+        "max": 336
+      },
+      "handsOnHours": null,
+      "after": [
+        "make-public"
+      ],
+      "tiers": [
+        "app-repo",
+        "oauth-repo"
+      ],
+      "probability": 0.6,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "gh2"
+        ],
+        "note": "Needed for org repositories. OAuth app access restrictions are on by default for new orgs. Owner turnaround has no SLA."
+      },
+      "observedOn": "2026-12"
+    }
+  ],
+  "sources": [
+    {
+      "id": "gh1",
+      "title": "GitHub Docs: registering a GitHub App",
+      "url": "https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app"
+    },
+    {
+      "id": "gh2",
+      "title": "GitHub Docs: about OAuth app access restrictions",
+      "url": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions"
+    },
+    {
+      "id": "gh4",
+      "title": "GitHub Docs: about GitHub Marketplace for apps",
+      "url": "https://docs.github.com/en/apps/github-marketplace/github-marketplace-overview/about-github-marketplace-for-apps"
+    }
+  ],
+  "notes": "No provider review for any tier. The only wait is customer org owners, which happens per organization; personal repositories connect immediately."
+}

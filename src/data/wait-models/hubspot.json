@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "slug": "hubspot",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "unlisted",
+      "label": "Unlisted, up to 25 installs",
+      "scopes": [
+        "oauth",
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.deals.read"
+      ]
+    },
+    {
+      "id": "marketplace",
+      "label": "Marketplace listed, unlimited installs",
+      "scopes": [
+        "oauth",
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.deals.read"
+      ]
+    }
+  ],
+  "defaultTier": "marketplace",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Developer account, create and upload the project with the CLI, install in a test account",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 2,
+        "max": 4
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 2,
+        "max": 4
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "h2"
+        ],
+        "note": "No review for test accounts."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "set-distribution",
+      "kind": "hands-on",
+      "label": "Set the app to Marketplace distribution and share the install link",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 1,
+        "max": 4
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "h2",
+          "h3"
+        ],
+        "note": "Unlisted apps can be installed in up to 25 accounts with no review."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "three-installs",
+      "kind": "fixed-calendar",
+      "label": "Get 3 active installs from unaffiliated production accounts",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 24,
+        "typical": 168,
+        "max": 1440
+      },
+      "handsOnHours": null,
+      "after": [
+        "set-distribution"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "h1"
+        ],
+        "note": "Requirement sourced (activity within 30 days). Time depends on your customers; our estimate."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "listing-artifacts",
+      "kind": "artifacts",
+      "label": "Listing copy, setup docs, support contact, pricing and privacy details",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 8,
+        "typical": 48,
+        "max": 168
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 12,
+        "max": 30
+      },
+      "after": [
+        "set-distribution"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "h1"
+        ],
+        "note": "Our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "initial-review",
+      "kind": "review-queue",
+      "label": "HubSpot Ecosystem Quality initial review",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 48,
+        "typical": 269,
+        "max": 336
+      },
+      "handsOnHours": null,
+      "after": [
+        "three-installs",
+        "listing-artifacts"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "h1"
+        ],
+        "note": "Initial review within 10 business days."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "feedback-rounds",
+      "kind": "change-rounds",
+      "label": "Reviewer feedback on incorrect or incomplete listing information",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 240,
+        "max": 720
+      },
+      "handsOnHours": {
+        "min": 2,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "initial-review"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": 0.6,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "h1"
+        ],
+        "note": "The whole feedback process should take no more than 60 days; probability is our estimate."
+      },
+      "observedOn": "2026-12"
+    }
+  ],
+  "sources": [
+    {
+      "id": "h1",
+      "title": "HubSpot: App Marketplace listing requirements",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements"
+    },
+    {
+      "id": "h2",
+      "title": "HubSpot: manage apps in HubSpot (25 install limit)",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/manage-apps-in-hubspot"
+    },
+    {
+      "id": "h3",
+      "title": "HubSpot changelog: new Marketplace distribution app install limits",
+      "url": "https://developers.hubspot.com/changelog/new-marketplace-distribution-app-install-limits"
+    }
+  ],
+  "notes": "The 25 install cap applies to apps created or migrated on platform 2025.2 and later and excludes developer test accounts. Only one app can be in review at a time."
+}

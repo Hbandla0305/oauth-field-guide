@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "slug": "microsoft",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "signin",
+      "label": "Sign-in and basic profile",
+      "scopes": [
+        "openid",
+        "profile",
+        "email",
+        "offline_access",
+        "User.Read"
+      ]
+    },
+    {
+      "id": "user-consent",
+      "label": "User-consentable Graph scopes (send mail, own files)",
+      "scopes": [
+        "Mail.Send",
+        "Files.Read",
+        "Files.ReadWrite",
+        "Contacts.Read"
+      ]
+    },
+    {
+      "id": "admin-consent",
+      "label": "Mail, calendar, chat (admin consent under default policy)",
+      "scopes": [
+        "Mail.Read",
+        "Mail.ReadWrite",
+        "Calendars.ReadWrite",
+        "Chat.Read"
+      ]
+    },
+    {
+      "id": "app-only",
+      "label": "Application permissions (no user present)",
+      "scopes": [
+        "Mail.Read (application)",
+        "Calendars.Read (application)",
+        "Files.Read.All (application)"
+      ]
+    }
+  ],
+  "defaultTier": "admin-consent",
+  "parts": [
+    {
+      "id": "register-app",
+      "kind": "hands-on",
+      "label": "Register a multitenant app in Microsoft Entra, add redirect URI and secret, consent in your own tenant",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 3
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "m1"
+        ],
+        "note": "Longer if you first need an Entra tenant."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "publisher-domain",
+      "kind": "verification",
+      "label": "Add and DNS-verify a custom domain and set it as the publisher domain",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 4,
+        "max": 48
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 3
+      },
+      "after": [],
+      "tiers": [
+        "user-consent",
+        "admin-consent",
+        "app-only"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "m1"
+        ],
+        "note": "Requirement is sourced; DNS propagation time is our estimate."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "cpp-enroll",
+      "kind": "artifacts",
+      "label": "Enroll in Microsoft AI Cloud Partner Program with business documents and domain records",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 4,
+        "max": 24
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 2,
+        "max": 6
+      },
+      "after": [],
+      "tiers": [
+        "user-consent",
+        "admin-consent",
+        "app-only"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "m2"
+        ],
+        "note": "Business, employment, identity and email checks with supporting documents."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "partner-verification",
+      "kind": "verification",
+      "label": "Microsoft verifies the partner account",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 67,
+        "typical": 168,
+        "max": 720
+      },
+      "handsOnHours": null,
+      "after": [
+        "cpp-enroll"
+      ],
+      "tiers": [
+        "user-consent",
+        "admin-consent",
+        "app-only"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "m2",
+          "m5"
+        ],
+        "note": "Microsoft: three to five business days in most cases, longer if more information is needed. Max widened by a July 2026 report of 40 days stuck."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "partner-docs-round",
+      "kind": "change-rounds",
+      "label": "Microsoft asks for more documents (Pending partner action)",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 240,
+        "max": 960
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 2,
+        "max": 6
+      },
+      "after": [
+        "partner-verification"
+      ],
+      "tiers": [
+        "user-consent",
+        "admin-consent",
+        "app-only"
+      ],
+      "probability": 0.3,
+      "evidence": {
+        "label": "unverified",
+        "sourceIds": [
+          "m2",
+          "m5"
+        ],
+        "note": "Microsoft says it may request more information; the probability is our estimate from forum reports."
+      },
+      "observedOn": "2026-07"
+    },
+    {
+      "id": "publisher-verify",
+      "kind": "verification",
+      "label": "Link the Partner One ID to the app registration (publisher verified)",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 2
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "after": [
+        "partner-verification",
+        "partner-docs-round",
+        "publisher-domain"
+      ],
+      "tiers": [
+        "user-consent",
+        "admin-consent",
+        "app-only"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "m1"
+        ],
+        "note": "Developers who meet the requirements can be verified in minutes."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "tenant-admin-consent",
+      "kind": "partner-approval",
+      "label": "Each customer tenant admin grants consent",
+      "clock": "prod",
+      "who": "third-party",
+      "hours": {
+        "min": 1,
+        "typical": 72,
+        "max": 720
+      },
+      "handsOnHours": null,
+      "after": [
+        "publisher-verify"
+      ],
+      "tiers": [
+        "admin-consent",
+        "app-only"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "m3",
+          "m4"
+        ],
+        "note": "Under the Microsoft managed default policy users cannot consent to Mail.Read, Calendars.*, Chat.Read and similar. Admin turnaround has no SLA and varies per customer."
+      },
+      "observedOn": "2026-12"
+    }
+  ],
+  "sources": [
+    {
+      "id": "m1",
+      "title": "Microsoft Learn: publisher verification overview",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview"
+    },
+    {
+      "id": "m2",
+      "title": "Microsoft Learn: understand the verification process in Partner Center",
+      "url": "https://learn.microsoft.com/en-us/partner-center/enroll/understand-the-verification-process"
+    },
+    {
+      "id": "m3",
+      "title": "Microsoft Learn: manage app consent policies (Microsoft managed default)",
+      "url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies"
+    },
+    {
+      "id": "m4",
+      "title": "Microsoft Learn: configure user consent",
+      "url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent"
+    },
+    {
+      "id": "m5",
+      "title": "Microsoft Tech Community: Partner Center business verification stuck for 40 days",
+      "url": "https://techcommunity.microsoft.com/discussions/partnercomplianceforum/partner-center-business-verification-stuck-for-40-days-no-way-to-contact-support/4540835"
+    }
+  ],
+  "notes": "Admin consent is per customer tenant and outside your control; the model counts one typical first customer. Personal Microsoft accounts and tenants with legacy consent settings can connect without admin consent."
+}

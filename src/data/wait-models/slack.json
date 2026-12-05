@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "slug": "slack",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "unlisted-basic",
+      "label": "Unlisted distribution, basic bot scopes",
+      "scopes": [
+        "chat:write",
+        "commands",
+        "app_mentions:read",
+        "im:history"
+      ]
+    },
+    {
+      "id": "unlisted-history",
+      "label": "Unlisted, reads channel history (throttled to 1 request a minute)",
+      "scopes": [
+        "channels:history",
+        "groups:history",
+        "conversations.history via channels:history"
+      ]
+    },
+    {
+      "id": "marketplace",
+      "label": "Marketplace listed (full history rate, search scopes)",
+      "scopes": [
+        "channels:history",
+        "search:read.public",
+        "search:read.private",
+        "groups:history"
+      ]
+    }
+  ],
+  "defaultTier": "marketplace",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app from a manifest and install it in your own workspace",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "No review for your own workspace."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "enable-distribution",
+      "kind": "hands-on",
+      "label": "Enable public distribution with an HTTPS redirect URL and OAuth v2 install flow",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 1,
+        "typical": 3,
+        "max": 8
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 2,
+        "max": 6
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1",
+          "s3"
+        ],
+        "note": "No review for unlisted distribution, but history reads are throttled for unlisted apps."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "reach-10-workspaces",
+      "kind": "fixed-calendar",
+      "label": "Reach 10 active workspaces through unlisted installs",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 168,
+        "typical": 720,
+        "max": 2160
+      },
+      "handsOnHours": null,
+      "after": [
+        "enable-distribution"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s2"
+        ],
+        "note": "Required since July 2026 and must hold through the whole review. Time to get there depends on your go-to-market and is our estimate."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "listing-artifacts",
+      "kind": "artifacts",
+      "label": "Listing copy, privacy policy, support page, scope justifications, test workspace instructions",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 8,
+        "typical": 48,
+        "max": 168
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 12,
+        "max": 30
+      },
+      "after": [
+        "enable-distribution"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "preliminary-review",
+      "kind": "review-queue",
+      "label": "Marketplace preliminary review",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 48,
+        "typical": 235,
+        "max": 336
+      },
+      "handsOnHours": null,
+      "after": [
+        "reach-10-workspaces",
+        "listing-artifacts"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Up to 10 business days."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "preliminary-changes",
+      "kind": "change-rounds",
+      "label": "Preliminary review requests changes; resubmitting resets your queue position",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 48,
+        "typical": 235,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 2,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "preliminary-review"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": 0.6,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1",
+          "s4"
+        ],
+        "note": "The step repeats until requirements are met; frequency not published."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "functional-review",
+      "kind": "review-queue",
+      "label": "Marketplace functional review (install, test, security checks)",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 336,
+        "typical": 840,
+        "max": 1680
+      },
+      "handsOnHours": null,
+      "after": [
+        "preliminary-review",
+        "preliminary-changes"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "s1",
+          "s4"
+        ],
+        "note": "Up to 10 weeks for new submissions. Slack gives a maximum, not a typical figure; typical is our guess."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "functional-changes",
+      "kind": "change-rounds",
+      "label": "Functional review returns bugs or UX issues (queue position kept)",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 168,
+        "max": 504
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 8,
+        "max": 24
+      },
+      "after": [
+        "functional-review"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": 0.5,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "s1"
+        ],
+        "note": "Slack may return submissions for further development; frequency not published."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Slack: Marketplace review guide",
+      "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide"
+    },
+    {
+      "id": "s2",
+      "title": "Slack changelog: Marketplace install requirement (10 active workspaces)",
+      "url": "https://docs.slack.dev/changelog/2026/09/01/slack-marketplace-install-requirement"
+    },
+    {
+      "id": "s3",
+      "title": "Slack changelog: rate limit changes for non-Marketplace apps",
+      "url": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps"
+    },
+    {
+      "id": "s4",
+      "title": "WorkOS: what shipping an OAuth app on Slack, Microsoft and Atlassian takes",
+      "url": "https://workos.com/blog/oauth-app-approval-slack-microsoft-atlassian"
+    }
+  ],
+  "notes": "Unlisted apps work the same day but since May 2025 get conversations.history and replies at 1 request a minute and 15 messages. Each customer workspace admin may also need to approve the app."
+}

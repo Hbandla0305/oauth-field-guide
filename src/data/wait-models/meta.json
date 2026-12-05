@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "slug": "meta",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "consumer-login",
+      "label": "Basic login for consumer apps",
+      "scopes": [
+        "public_profile",
+        "email"
+      ]
+    },
+    {
+      "id": "instagram",
+      "label": "Instagram Login with Advanced Access",
+      "scopes": [
+        "instagram_business_basic",
+        "instagram_business_manage_messages",
+        "instagram_business_manage_comments",
+        "instagram_business_content_publish"
+      ]
+    },
+    {
+      "id": "pages",
+      "label": "Facebook Login for Business: Pages and business assets",
+      "scopes": [
+        "pages_show_list",
+        "pages_read_engagement",
+        "pages_manage_posts",
+        "business_management"
+      ]
+    }
+  ],
+  "defaultTier": "instagram",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the app, add the use case, test with accounts that have a role on the app",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 2
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "f2"
+        ],
+        "note": "Role holders get Standard Access with no review."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "live-mode",
+      "kind": "artifacts",
+      "label": "Add privacy policy, data deletion URL and app icon, switch to Live mode",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 2,
+        "max": 8
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 3
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "f2"
+        ],
+        "note": "Our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "business-verification",
+      "kind": "verification",
+      "label": "Business Verification of your business portfolio",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 24,
+        "typical": 120,
+        "max": 504
+      },
+      "handsOnHours": null,
+      "after": [],
+      "tiers": [
+        "instagram",
+        "pages"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "f1",
+          "f4"
+        ],
+        "note": "Meta: should take a few days, depending on the quality of documentation. Required before Advanced Access."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "bv-stall",
+      "kind": "change-rounds",
+      "label": "Business Verification stalls or asks for more documents",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 168,
+        "typical": 504,
+        "max": 1440
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 2,
+        "max": 6
+      },
+      "after": [
+        "business-verification"
+      ],
+      "tiers": [
+        "instagram",
+        "pages"
+      ],
+      "probability": 0.3,
+      "evidence": {
+        "label": "unverified",
+        "sourceIds": [
+          "f5",
+          "f6"
+        ],
+        "note": "2026 threads report 22 and 60 business days in review with no request for information."
+      },
+      "observedOn": "2026-11"
+    },
+    {
+      "id": "review-artifacts",
+      "kind": "artifacts",
+      "label": "Screencast per permission, test credentials, review notes, one successful API call per permission within 30 days",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 8,
+        "typical": 24,
+        "max": 96
+      },
+      "handsOnHours": {
+        "min": 4,
+        "typical": 8,
+        "max": 20
+      },
+      "after": [],
+      "tiers": [
+        "instagram",
+        "pages"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "f2",
+          "f8"
+        ],
+        "note": "Requirements sourced; effort is our estimate. Untestable submissions are rejected in full."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "app-review",
+      "kind": "review-queue",
+      "label": "Meta App Review of each Advanced Access permission",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 48,
+        "typical": 168,
+        "max": 672
+      },
+      "handsOnHours": null,
+      "after": [
+        "business-verification",
+        "bv-stall",
+        "review-artifacts"
+      ],
+      "tiers": [
+        "instagram",
+        "pages"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "f1",
+          "f7"
+        ],
+        "note": "FAQ: permission review may take up to several weeks, volume is currently high. A June 2026 thread reports 13 days with no update."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "review-rejection",
+      "kind": "change-rounds",
+      "label": "A permission is rejected and you resubmit",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 72,
+        "typical": 168,
+        "max": 504
+      },
+      "handsOnHours": {
+        "min": 2,
+        "typical": 4,
+        "max": 12
+      },
+      "after": [
+        "app-review"
+      ],
+      "tiers": [
+        "instagram",
+        "pages"
+      ],
+      "probability": 0.5,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "f1"
+        ],
+        "note": "Meta explains rejections and allows resubmission; frequency is not published."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "access-verification",
+      "kind": "verification",
+      "label": "Access Verification as a Tech Provider serving other businesses",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 24,
+        "typical": 168,
+        "max": 336
+      },
+      "handsOnHours": null,
+      "after": [
+        "app-review",
+        "review-rejection"
+      ],
+      "tiers": [
+        "instagram",
+        "pages"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "f3"
+        ],
+        "note": "Meta anticipated five business days in 2022."
+      },
+      "observedOn": "2022-06"
+    }
+  ],
+  "sources": [
+    {
+      "id": "f1",
+      "title": "Meta: App Review FAQs",
+      "url": "https://developers.facebook.com/documentation/resp-plat-initiatives/appreview/FAQs"
+    },
+    {
+      "id": "f2",
+      "title": "Meta: App Review process",
+      "url": "https://developers.facebook.com/docs/resp-plat-initiatives/individual-processes/app-review"
+    },
+    {
+      "id": "f3",
+      "title": "Meta: access verification for Tech Provider apps (2022)",
+      "url": "https://developers.facebook.com/blog/post/2022/06/02/access-verification-process-for-tech-provider-apps/"
+    },
+    {
+      "id": "f4",
+      "title": "Meta: business verification required for advanced access (2023)",
+      "url": "https://developers.facebook.com/blog/post/2023/02/01/developer-platform-requiring-business-verification-for-advanced-access/"
+    },
+    {
+      "id": "f5",
+      "title": "Meta Community: business verification in review 22 business days, blocking advanced access",
+      "url": "https://communityforums.atmeta.com/questions-and-discussions-26/business-verification-in-review-since-oct-1-2026-22-business-days-blocking-advanced-access-for-an-instagram-publishing-app-181550"
+    },
+    {
+      "id": "f6",
+      "title": "Meta Community: business verification stuck in review for 60 days",
+      "url": "https://communityforums.atmeta.com/questions-discussions-38/business-verification-stuck-in-review-for-60-days-api-shows-verification-status-pending-no-request-for-info-182396"
+    },
+    {
+      "id": "f7",
+      "title": "Meta Developer Community: App Review pending 13 days",
+      "url": "https://developers.facebook.com/community/threads/2119529588613973/"
+    },
+    {
+      "id": "f8",
+      "title": "Meta: App Review submission guide",
+      "url": "https://developers.facebook.com/documentation/resp-plat-initiatives/individual-processes/app-review/submission-guide"
+    }
+  ],
+  "notes": "Business Verification has no published SLA and is the most variable step. Meta also runs yearly Data Use Checkups, not counted here."
+}

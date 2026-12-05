@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "slug": "supabase",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "read",
+      "label": "Read-only project metadata",
+      "scopes": [
+        "organizations:read",
+        "projects:read",
+        "environment:read"
+      ]
+    },
+    {
+      "id": "database",
+      "label": "Database and secrets",
+      "scopes": [
+        "database:read",
+        "database:write",
+        "secrets:read"
+      ]
+    },
+    {
+      "id": "infra-write",
+      "label": "Project and infrastructure writes",
+      "scopes": [
+        "projects:write",
+        "edge_functions:write",
+        "environment:write"
+      ]
+    }
+  ],
+  "defaultTier": "database",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Add an OAuth app under Organization settings and run the code plus PKCE flow",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "sb2"
+        ],
+        "note": "No review."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "publish-app",
+      "kind": "hands-on",
+      "label": "Publish the OAuth app from the dashboard",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "sb1"
+        ],
+        "note": "Self-serve; no review step is mentioned."
+      },
+      "observedOn": "2026-12"
+    }
+  ],
+  "sources": [
+    {
+      "id": "sb1",
+      "title": "Supabase: publish an OAuth app",
+      "url": "https://supabase.com/docs/guides/platform/oauth-apps/publish-an-oauth-app"
+    },
+    {
+      "id": "sb2",
+      "title": "Supabase: build a Supabase integration",
+      "url": "https://supabase.com/docs/guides/integrations/build-a-supabase-integration"
+    }
+  ],
+  "notes": "Supabase is the OAuth provider here: third parties get Management API access to users' organizations. Per-project scoped access is a private beta that needs a support ticket. Partner Catalog listing goes through the Partners program and a partner manager, and is optional."
+}

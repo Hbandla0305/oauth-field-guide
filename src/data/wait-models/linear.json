@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "slug": "linear",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "user-actor",
+      "label": "Acts as the user (read and write)",
+      "scopes": [
+        "read",
+        "write",
+        "issues:create",
+        "comments:create"
+      ]
+    },
+    {
+      "id": "app-actor",
+      "label": "Agent acting as the app",
+      "scopes": [
+        "read",
+        "write",
+        "app:assignable",
+        "app:mentionable"
+      ]
+    }
+  ],
+  "defaultTier": "app-actor",
+  "parts": [
+    {
+      "id": "create-app",
+      "kind": "hands-on",
+      "label": "Create the OAuth app (optionally from a manifest) and run the code flow in your workspace",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "l1"
+        ],
+        "note": "No review."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "set-public",
+      "kind": "hands-on",
+      "label": "Set distribution to public",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.1,
+        "typical": 0.25,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "l2",
+          "l4"
+        ],
+        "note": "Public apps are installable by other workspaces; no review is described. Directory listing is separate."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "admin-install",
+      "kind": "partner-approval",
+      "label": "A workspace admin installs the agent with actor=app",
+      "clock": "prod",
+      "who": "third-party",
+      "hours": {
+        "min": 0.1,
+        "typical": 8,
+        "max": 168
+      },
+      "handsOnHours": null,
+      "after": [
+        "set-public"
+      ],
+      "tiers": [
+        "app-actor"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "l3"
+        ],
+        "note": "Admin permissions are required for a workspace-scoped install. Admin turnaround is our estimate."
+      },
+      "observedOn": "2026-12"
+    }
+  ],
+  "sources": [
+    {
+      "id": "l1",
+      "title": "Linear: OAuth 2.0 authentication",
+      "url": "https://linear.app/developers/oauth-2-0-authentication"
+    },
+    {
+      "id": "l2",
+      "title": "Linear: OAuth app manifests (distribution field)",
+      "url": "https://linear.app/developers/oauth-app-manifests"
+    },
+    {
+      "id": "l3",
+      "title": "Linear: agents",
+      "url": "https://linear.app/developers/agents"
+    },
+    {
+      "id": "l4",
+      "title": "Linear: integration directory",
+      "url": "https://linear.app/docs/integration-directory"
+    }
+  ],
+  "notes": "The integration directory is optional and selective (formal companies, useful to the community) with no published timeline; it is not needed for other workspaces to install."
+}

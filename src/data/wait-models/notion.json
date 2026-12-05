@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "slug": "notion",
+  "researchedOn": "2026-12-05",
+  "tiers": [
+    {
+      "id": "any-workspace",
+      "label": "Public connection, any workspace (unlisted)",
+      "scopes": [
+        "Read content",
+        "Update content",
+        "Insert content",
+        "Read comments",
+        "User information without email addresses"
+      ]
+    },
+    {
+      "id": "marketplace",
+      "label": "Listed on the Notion Marketplace",
+      "scopes": [
+        "Read content",
+        "Update content",
+        "Insert content",
+        "Read comments",
+        "User information without email addresses"
+      ]
+    }
+  ],
+  "defaultTier": "any-workspace",
+  "parts": [
+    {
+      "id": "create-connection",
+      "kind": "hands-on",
+      "label": "Create a public connection set to Any workspace with redirect URI",
+      "clock": "dev",
+      "who": "you",
+      "hours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "handsOnHours": {
+        "min": 0.25,
+        "typical": 0.5,
+        "max": 1
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "n2"
+        ],
+        "note": "Installation scope is fixed at creation."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "public-details",
+      "kind": "artifacts",
+      "label": "Company name, website, privacy policy and terms URLs on the connection",
+      "clock": "prod",
+      "who": "you",
+      "hours": {
+        "min": 0.5,
+        "typical": 2,
+        "max": 24
+      },
+      "handsOnHours": {
+        "min": 0.5,
+        "typical": 1,
+        "max": 4
+      },
+      "after": [],
+      "tiers": null,
+      "probability": null,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "n2"
+        ],
+        "note": "Our estimate."
+      },
+      "observedOn": null
+    },
+    {
+      "id": "listing-review",
+      "kind": "review-queue",
+      "label": "Notion team reviews the Marketplace listing",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 101,
+        "typical": 269,
+        "max": 336
+      },
+      "handsOnHours": null,
+      "after": [
+        "public-details"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": null,
+      "evidence": {
+        "label": "sourced",
+        "sourceIds": [
+          "n1"
+        ],
+        "note": "Expect to hear back within 5 to 10 business days."
+      },
+      "observedOn": "2026-12"
+    },
+    {
+      "id": "listing-changes",
+      "kind": "change-rounds",
+      "label": "Notion sends feedback and you resubmit",
+      "clock": "prod",
+      "who": "provider",
+      "hours": {
+        "min": 101,
+        "typical": 269,
+        "max": 336
+      },
+      "handsOnHours": {
+        "min": 1,
+        "typical": 2,
+        "max": 6
+      },
+      "after": [
+        "listing-review"
+      ],
+      "tiers": [
+        "marketplace"
+      ],
+      "probability": 0.3,
+      "evidence": {
+        "label": "inferred",
+        "sourceIds": [
+          "n1"
+        ],
+        "note": "Frequency not published."
+      },
+      "observedOn": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "n1",
+      "title": "Notion: Marketplace listing for public connections",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing"
+    },
+    {
+      "id": "n2",
+      "title": "Notion: public connections overview",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview.md"
+    }
+  ],
+  "notes": "Listing is optional; any Notion user can install a public connection through its OAuth flow without review."
+}

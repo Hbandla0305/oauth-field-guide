@@ -105,10 +105,14 @@ path's part ids in order) and `parts` gives each applicable part's typical `star
 - No prod parts for a tier: the prod clock equals the dev clock ("as soon as it works for you").
 - Durations per measure:
   - typical: `hours.typical`; probabilistic parts count only when `probability >= 0.5`.
-  - planFor (about p90): `hours.max`, probabilistic parts count when `probability >= 0.1`, widened
-    per part: provider-side `inferred` x1.25, provider-side `unverified` x1.5, and x1.2 for any
-    part whose `observedOn` is more than 18 months before `researchedOn` (a bare year counts as
-    June). Never below typical. Dev planFor feeds prod planFor.
+  - planFor (about p90): each part's spread is its widened max minus its typical. The max is
+    widened per part: provider-side `inferred` x1.25, provider-side `unverified` x1.5, and x1.2 for
+    any part whose `observedOn` is more than 18 months before `researchedOn` (a bare year counts as
+    June). Probabilistic parts with `0.1 <= probability < 0.5` have typical 0 and their whole
+    widened max as spread. Along a chain, planFor = typical + the root sum of squares of the
+    spreads (independent delays don't all hit their worst case together; summing maxes overshot
+    reality badly in the eval). At a join, the predecessor with the larger typical + spread wins.
+    Dev feeds prod. Never below typical.
   - min: `hours.min`; probabilistic parts never count.
 - Skipped parts (below the probability threshold for that measure, or `recurring`) keep their
   place in the chain with zero duration: their finish is the latest finish of their own `after`.

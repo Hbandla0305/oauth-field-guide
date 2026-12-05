@@ -49,16 +49,20 @@ check("hands-on sums every counted part, parallel or not", [basic.dev.handsOn.ty
 check("basis is the weakest label on the any-user path", basic.basis, "sourced");
 check("oldest observedOn on the path", basic.oldestObserved, "2025-11");
 
-// Plan-for: max hours, probable change rounds included, widened by evidence and age.
-check("plan-for dev uses max (2 + 96)", basic.dev.planFor, 98);
-check("plan-for prod adds review max and the 30% change round, widened x1.5 unverified x1.2 stale", basic.prod.planFor, 98 + 336 + 168 * 1.5 * 1.2);
-check("headline range", headlineRange(basic.prod), "9 days to 4 weeks");
+// Plan-for: typical plus the root sum of squares of each path part's spread (widened max minus
+// typical). A change round between 10% and 49% has typical 0 and its whole widened max as spread.
+const rss = (...spreads: number[]) => Math.sqrt(spreads.reduce((s, x) => s + x * x, 0));
+const round2 = (h: number) => Math.round(h * 100) / 100;
+check("plan-for dev: 49 + rss(create 1, domain 48)", basic.dev.planFor, round2(49 + rss(1, 48)));
+check("plan-for prod: adds review spread 168 and the 30% change round 168 x1.5 unverified x1.2 stale", basic.prod.planFor, round2(217 + rss(1, 48, 168, 168 * 1.5 * 1.2)));
+check("plan-for is far below the sum of worst cases", basic.prod.planFor < 98 + 336 + 168 * 1.8, true);
+check("headline range", headlineRange(basic.prod), "9 days to 3 weeks");
 
 // Tier filtering: the security assessment applies only to restricted.
 const restricted = estimateWait(par, { tier: "restricted" });
 check("tier filtering: restricted adds the assessment", restricted.prod.typical, 49 + 168 + 720);
 check("tier filtering: restricted path", restricted.prod.path, ["create-app", "verify-domain", "review", "security"]);
-check("tier filtering: inferred third-party widens x1.25", restricted.prod.planFor, 98 + 336 + 1440 * 1.25);
+check("tier filtering: inferred third-party widens x1.25", restricted.prod.planFor, round2(937 + rss(1, 48, 168, 1440 * 1.25 - 720)));
 check("tier filtering: basis drops to inferred", restricted.basis, "inferred");
 check("tier filtering: hands-on includes the assessment", restricted.prod.handsOn.typical, 15.25);
 check("tier filtering: basic lists no assessment", basic.parts.some((p) => p.id === "security"), false);
@@ -94,7 +98,7 @@ const unlisted = estimateWait(v11);
 check("skipped part: the next part starts when the skipped part's own after finishes", unlisted.parts.find((p) => p.id === "admin-consent")?.start, 1 + 48);
 check("skipped part: typical chain is create, review, consent", unlisted.prod.typical, 1 + 48 + 24);
 check("skipped part: typical path leaves it out", unlisted.prod.path, ["create-app", "review", "admin-consent"]);
-check("skipped part: counted in plan-for at p >= 0.1", unlisted.prod.planFor, 2 + 96 + 200 + 24);
+check("skipped part: counted in plan-for at p >= 0.1", unlisted.prod.planFor, round2(73 + rss(1, 48, 200, 0)));
 check("skipped part: left out of min, chain intact", unlisted.prod.min, 0.5 + 24 + 12);
 const yearly = unlisted.parts.find((p) => p.id === "yearly-check");
 check("recurring: in neither clock", [yearly?.inTypical, yearly?.inPlanFor, yearly?.onPath], [false, false, false]);

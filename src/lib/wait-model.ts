@@ -176,6 +176,42 @@ function schedule(parts: WaitPart[], mode: Mode, researchedOn: string): Schedule
   return { start, finish, pred, devEnd, devLast, prodEnd, prodLast };
 }
 
+// Plan-for (about p90). Summing every part's worst case on a chain overshoots badly, because the
+// worst cases don't all happen together. Instead each part contributes its typical time plus a
+// spread (its widened max minus its typical), and spreads on a chain add as a root sum of squares,
+// the usual way independent delays combine. At each join the predecessor with the larger
+// typical + spread wins. A part that only counts in plan-for (a change round with a 10 to 49%
+// chance) has typical 0 and its whole widened max as spread.
+function planForEnds(parts: WaitPart[], researchedOn: string): { dev: number; prod: number } {
+  const byId = new Map(parts.map((p) => [p.id, p]));
+  const memo = new Map<string, { t: number; v: number }>();
+  const score = (x: { t: number; v: number }) => x.t + Math.sqrt(x.v);
+  const later = (a: { t: number; v: number }, b: { t: number; v: number }) => (score(b) > score(a) ? b : a);
+  let devEnd = { t: 0, v: 0 };
+
+  const visit = (p: WaitPart): { t: number; v: number } => {
+    const done = memo.get(p.id);
+    if (done) return done;
+    let s = p.clock === "prod" ? devEnd : { t: 0, v: 0 };
+    for (const id of p.after) {
+      const dep = byId.get(id);
+      if (!dep || (p.clock === "dev" && dep.clock === "prod")) continue;
+      s = later(s, visit(dep));
+    }
+    const t = counts(p, "typical") ? p.hours.typical : 0;
+    const hi = counts(p, "planFor") ? p.hours.max * widenFactor(p, researchedOn) : t;
+    const spread = Math.max(0, hi - t);
+    const r = { t: s.t + t, v: s.v + spread * spread };
+    memo.set(p.id, r);
+    return r;
+  };
+
+  for (const p of parts.filter((x) => x.clock === "dev")) devEnd = later(devEnd, visit(p));
+  let prodEnd = devEnd;
+  for (const p of parts.filter((x) => x.clock === "prod")) prodEnd = later(prodEnd, visit(p));
+  return { dev: score(devEnd), prod: score(prodEnd) };
+}
+
 // Walks back from the part that finishes last, keeping only parts that take time in this mode.
 function backtrack(s: Schedule, last: string | null, byId: Map<string, WaitPart>, mode: Mode): string[] {
   const path: string[] = [];
@@ -201,7 +237,7 @@ export function estimateWait(model: WaitModel, opts: { tier?: string | null } = 
   const parts = partsForTier(model, tier);
   const byId = new Map(parts.map((p) => [p.id, p]));
   const typ = schedule(parts, "typical", model.researchedOn);
-  const plan = schedule(parts, "planFor", model.researchedOn);
+  const plan = planForEnds(parts, model.researchedOn);
   const low = schedule(parts, "min", model.researchedOn);
 
   const devPath = backtrack(typ, typ.devLast, byId, "typical");
@@ -212,14 +248,14 @@ export function estimateWait(model: WaitModel, opts: { tier?: string | null } = 
 
   const dev: Clock = {
     typical: round(typ.devEnd),
-    planFor: round(Math.max(plan.devEnd, typ.devEnd)),
+    planFor: round(Math.max(plan.dev, typ.devEnd)),
     min: round(Math.min(low.devEnd, typ.devEnd)),
     handsOn: { typical: round(effort("dev")) },
     path: devPath,
   };
   const prod: Clock = {
     typical: round(typ.prodEnd),
-    planFor: round(Math.max(plan.prodEnd, typ.prodEnd)),
+    planFor: round(Math.max(plan.prod, typ.prodEnd)),
     min: round(Math.min(low.prodEnd, typ.prodEnd)),
     handsOn: { typical: round(effort("prod")) },
     path: prodPath,
